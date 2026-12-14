@@ -207,8 +207,8 @@
     "@aws-sdk/client-s3": "^3.1000.0",
     "@aws-sdk/lib-storage": "^3.1000.0",
     "@aws-sdk/signature-v4": "^3.370.0",
-    "@daytonaio/sdk": "^0.194.0",
-    "@e2b/code-interpreter": "^2.3.3",
+    "@daytonaio/sdk": "^0.240.0",
+    "@e2b/code-interpreter": "^2.9.1",
     "@eslint/js": "^10.0.1",
     "@google/genai": "^2.7.0",
     "@langchain/core": "^1.1.48",
@@ -291,5 +291,8 @@
     "@swc/core@1.15.43": true,
     "esbuild@0.27.7": true,
     "fsevents@2.3.3": true
+  },
+  "overrides": {
+    "tar": "^8.1.8"
   }
 }
