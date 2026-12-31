@@ -2,6 +2,44 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.0](https://github.com/bead-ai/zeitlich/compare/v0.2.56...v0.3.0) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* the minimum Node.js version is now 22.
+* several APIs change shape, without deprecated aliases. To upgrade from 0.2:
+    - **In-flight workflows** started on 0.2 do not replay on 0.3. Let them finish on the old worker, or use [Worker Versioning](https://docs.temporal.io/worker-versioning). Stored threads stay readable.
+    - **Requirements:** Node.js 20.3 or later and `@temporalio/*` 1.18 or later. `zod`, `@opentelemetry/api`, `@temporalio/activity`, `@temporalio/client` and `@temporalio/workflow-streams` are required peers. The Anthropic adapter also needs `@anthropic-ai/bedrock-sdk` and `@anthropic-ai/vertex-sdk`.
+    - **Search attribute:** register `agentStatus` once per namespace, or the server rejects workflows made with `defineWorkflow` and `defineSubagentWorkflow`: `temporal operator search-attribute create --name agentStatus --type Keyword`.
+    - **Subagents:** each one is a tool under its own name. The single `Subagent` tool, `createSubagentTool` and `SubagentContinuationCaps` are gone, so update prompts and hooks that name them. The subagent hook `onPostExecution` is now `onPostExecutionSuccess`.
+    - **Tool hooks:** `onPostToolUse` runs for failed calls too and carries an `outcome`. Use `onPostToolUseSuccess` to get the `result`.
+    - **System prompt:** pass `systemPrompt` to `createSession`, not in the state manager's `initialState`.
+    - **Token usage:** read `stateManager.getTotalUsage()` or the session result's `usage`. The flat counters on the agent state (`totalInputTokens` and the rest) are gone.
+    - **Virtual filesystem:** `virtualFsOps` is now `virtualFs.ops`. `withVirtualFs(client, resolver, handler)` is now `bindVirtualFs(client, resolver).wrap(handler)`. Use `stateManager.getFileTree()` instead of `fileTree` in the state, and `inlineContent` on an entry instead of `inlineFiles`. `TreeMutation`, `applyVirtualTreeMutations` and `getMutations()` are gone: wrapped handlers report `fileWrites`, and `refreshFileTree` on a tool or subagent covers other changes.
+    - **Anthropic adapter:** `createAnthropicAdapter` holds the thread only. Create the invoker with `createAnthropicModelInvoker({ redis, client, provider, model })`. `provider` defaults to `bedrock`, so pass `anthropic` for Anthropic's own API.
+    - **Google GenAI adapter:** names are spelled `GoogleGenAi`, not `GoogleGenAI`, for example `createGoogleGenAiAdapter`.
+    - **Threads:** `onForkPrepareThread` and `onForkTransform` run in the adapter's `forkThread` operation, not in a thread manager's `fork()`. `getThreadMessageDedupKey` replaces `getThreadDedupKey`.
+    - **Errors:** expected failures such as `SandboxNotFoundError` are tagged values, not `Error` subclasses. Replace `instanceof` with `decodeFailure(error)` from `zeitlich/errors` and read the tag, for example `sandbox.not_found`. Your own providers throw them with `toApplicationFailure(...)`.
+
+### Features
+
+* `zeitlich/testing`, a test harness on a real Temporal test server ([05ce639](https://github.com/bead-ai/zeitlich/commit/05ce639a25a5b1bbe39c04149df4958a81e453a3))
+* action log, live stream, run timelines and maps, and the sidecar analyser ([05ce639](https://github.com/bead-ai/zeitlich/commit/05ce639a25a5b1bbe39c04149df4958a81e453a3))
+* adapters for OpenAI, Kernel browsers and remote MCP servers ([05ce639](https://github.com/bead-ai/zeitlich/commit/05ce639a25a5b1bbe39c04149df4958a81e453a3))
+* add conversations, background agents, run inspection and new adapters ([#147](https://github.com/bead-ai/zeitlich/issues/147)) ([05ce639](https://github.com/bead-ai/zeitlich/commit/05ce639a25a5b1bbe39c04149df4958a81e453a3))
+* background subagents and tools ([05ce639](https://github.com/bead-ai/zeitlich/commit/05ce639a25a5b1bbe39c04149df4958a81e453a3))
+* Claude through Bedrock and Vertex in the Anthropic adapter ([05ce639](https://github.com/bead-ai/zeitlich/commit/05ce639a25a5b1bbe39c04149df4958a81e453a3))
+* conversations, mid-run messages and stopping a session ([05ce639](https://github.com/bead-ai/zeitlich/commit/05ce639a25a5b1bbe39c04149df4958a81e453a3))
+* require Node.js 22 and typecheck with TypeScript 7 ([#149](https://github.com/bead-ai/zeitlich/issues/149)) ([ab84d74](https://github.com/bead-ai/zeitlich/commit/ab84d74bda3ef9859275c49a46dfde25d7a8eef1))
+* run inspection, also as MCP tools ([05ce639](https://github.com/bead-ai/zeitlich/commit/05ce639a25a5b1bbe39c04149df4958a81e453a3))
+* structured final output, file change notices, memory and prompt blocks ([05ce639](https://github.com/bead-ai/zeitlich/commit/05ce639a25a5b1bbe39c04149df4958a81e453a3))
+
+
+### Code Refactoring
+
+* **tool-router:** simplify BrowserContext and update handler type ([6fa1263](https://github.com/bead-ai/zeitlich/commit/6fa12638e948e617d618b45156506d7ab89908fa))
+
 ## [0.2.56](https://github.com/bead-ai/zeitlich/compare/v0.2.55...v0.2.56) (2026-06-30)
 
 
