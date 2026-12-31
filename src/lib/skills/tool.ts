@@ -1,12 +1,13 @@
-import z from "zod";
-import type { Skill } from "./types";
+import type { Skill } from './types.ts';
 
-export const READ_SKILL_TOOL_NAME = "ReadSkill" as const;
+import { z } from 'zod';
+
+export const READ_SKILL_TOOL_NAME = 'ReadSkill' as const;
 
 function buildReadSkillDescription(skills: Skill[]): string {
   const skillList = skills
     .map((s) => `- **${s.name}**: ${s.description}`)
-    .join("\n");
+    .join('\n');
 
   return `Load the full instructions for a skill. Read the skill before following its instructions.
 
@@ -28,7 +29,7 @@ export function createReadSkillTool(skills: Skill[]): {
   }>;
 } {
   if (skills.length === 0) {
-    throw new Error("createReadSkillTool requires at least one skill");
+    throw new Error('createReadSkillTool requires at least one skill');
   }
 
   const names = skills.map((s) => s.name);
@@ -37,11 +38,11 @@ export function createReadSkillTool(skills: Skill[]): {
     name: READ_SKILL_TOOL_NAME,
     description: buildReadSkillDescription(skills),
     schema: z.object({
-      skill_name: z.enum(names).describe("The name of the skill to load"),
+      skill_name: z.enum(names).describe('The name of the skill to load'),
     }),
   } as const;
 }
 
-export type ReadSkillArgs = {
+export interface ReadSkillArgs {
   skill_name: string;
-};
+}

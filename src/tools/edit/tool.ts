@@ -1,19 +1,20 @@
-import { z } from "zod";
-import type { ToolDefinition } from "../../lib/tool-router";
+import type { ToolDefinition } from '../../lib/tool-router/index.ts';
+
+import { z } from 'zod';
 
 const textEditSchema = z.object({
-  old_string: z.string().describe("The exact text to replace"),
-  new_string: z.string().describe("The text to replace it with"),
+  old_string: z.string().describe('The exact text to replace'),
+  new_string: z.string().describe('The text to replace it with'),
   replace_all: z
     .boolean()
     .optional()
     .describe(
-      "If true, replace all occurrences of old_string for this edit (default: false)"
+      'If true, replace all occurrences of old_string for this edit (default: false)',
     ),
 });
 
 export const editTool = {
-  name: "FileEdit" as const,
+  name: 'FileEdit' as const,
   description: `Edit specific sections of a file by replacing text.
 
 Usage:
@@ -31,27 +32,26 @@ IMPORTANT:
   schema: z.object({
     file_path: z
       .string()
-      .describe("The absolute virtual path to the file to modify"),
-    old_string: z.string().describe("The exact text to replace"),
+      .describe('The absolute virtual path to the file to modify'),
+    old_string: z.string().describe('The exact text to replace'),
     new_string: z
       .string()
       .describe(
-        "The text to replace it with (must be different from old_string)"
+        'The text to replace it with (must be different from old_string)',
       ),
     replace_all: z
       .boolean()
       .optional()
       .describe(
-        "If true, replace all occurrences of old_string (default: false)"
+        'If true, replace all occurrences of old_string (default: false)',
       ),
   }),
-  strict: true,
 } satisfies ToolDefinition;
 
 export type FileEditArgs = z.infer<typeof editTool.schema>;
 
 export const multiEditTool = {
-  name: "FileMultiEdit" as const,
+  name: 'FileMultiEdit' as const,
   description: `Apply multiple exact text replacements to one file in order.
 
 Usage:
@@ -68,13 +68,12 @@ IMPORTANT:
   schema: z.object({
     file_path: z
       .string()
-      .describe("The absolute virtual path to the file to modify"),
+      .describe('The absolute virtual path to the file to modify'),
     edits: z
       .array(textEditSchema)
       .min(1)
-      .describe("Exact replacements to apply sequentially to the file"),
+      .describe('Exact replacements to apply sequentially to the file'),
   }),
-  strict: true,
 } satisfies ToolDefinition;
 
 export type FileMultiEditArgs = z.infer<typeof multiEditTool.schema>;

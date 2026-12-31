@@ -1,4 +1,5 @@
-import { Daytona, type Sandbox as DaytonaSdkSandbox } from "@daytonaio/sdk";
+import { Daytona, type Sandbox as DaytonaSdkSandbox } from '@daytonaio/sdk';
+import { toApplicationFailure } from '../../../errors-temporal/index.ts';
 import type {
   Sandbox,
   SandboxCapabilities,
@@ -7,14 +8,14 @@ import type {
   SandboxProvider,
   ExecOptions,
   ExecResult,
-} from "../../../lib/sandbox/types";
-import { SandboxNotFoundError } from "../../../lib/sandbox/types";
-import { DaytonaSandboxFileSystem } from "./filesystem";
+} from '../../../lib/sandbox/types.ts';
+import { SandboxNotFoundError } from '../../../lib/sandbox/types.ts';
+import { DaytonaSandboxFileSystem } from './filesystem.ts';
 import type {
   DaytonaSandbox,
   DaytonaSandboxConfig,
   DaytonaSandboxCreateOptions,
-} from "./types";
+} from './types.ts';
 
 // ============================================================================
 // DaytonaSandbox
@@ -29,11 +30,17 @@ class DaytonaSandboxImpl implements Sandbox {
 
   readonly fs: DaytonaSandboxFileSystem;
 
+  readonly id: string;
+  private sdkSandbox: DaytonaSdkSandbox;
+
   constructor(
-    readonly id: string,
-    private sdkSandbox: DaytonaSdkSandbox,
-    workspaceBase = "/home/daytona"
+    id: string,
+    sdkSandbox: DaytonaSdkSandbox,
+    workspaceBase = '/home/daytona',
   ) {
+    this.id = id;
+    this.sdkSandbox = sdkSandbox;
+
     this.fs = new DaytonaSandboxFileSystem(sdkSandbox, workspaceBase);
   }
 
@@ -42,13 +49,13 @@ class DaytonaSandboxImpl implements Sandbox {
       command,
       options?.cwd,
       options?.env,
-      options?.timeout
+      options?.timeout,
     );
 
     return {
       exitCode: response.exitCode ?? 0,
-      stdout: response.result ?? "",
-      stderr: "",
+      stdout: response.result ?? '',
+      stderr: '',
     };
   }
 
@@ -77,18 +84,19 @@ type DaytonaCaps = (typeof DAYTONA_CAPS)[number]; // → never
  * methods on a Daytona provider, manager, or `SandboxOps` proxy is a
  * compile-time TypeScript error.
  */
-export class DaytonaSandboxProvider
-  implements
-    SandboxProvider<DaytonaSandboxCreateOptions, DaytonaSandbox, DaytonaCaps>
-{
-  readonly id = "daytona";
+export class DaytonaSandboxProvider implements SandboxProvider<
+  DaytonaSandboxCreateOptions,
+  DaytonaSandbox,
+  DaytonaCaps
+> {
+  readonly id = 'daytona';
   readonly capabilities: SandboxCapabilities = {
     filesystem: true,
     execution: true,
     persistence: false,
   };
   readonly supportedCapabilities: ReadonlySet<DaytonaCaps> = new Set(
-    DAYTONA_CAPS
+    DAYTONA_CAPS,
   );
 
   private client: Daytona;
@@ -96,11 +104,11 @@ export class DaytonaSandboxProvider
 
   constructor(config?: DaytonaSandboxConfig) {
     this.client = new Daytona(config);
-    this.defaultWorkspaceBase = config?.workspaceBase ?? "/home/daytona";
+    this.defaultWorkspaceBase = config?.workspaceBase ?? '/home/daytona';
   }
 
   async create(
-    options?: DaytonaSandboxCreateOptions
+    options?: DaytonaSandboxCreateOptions,
   ): Promise<SandboxCreateResult> {
     const sdkSandbox = await this.client.create(
       {
@@ -112,7 +120,7 @@ export class DaytonaSandboxProvider
         autoArchiveInterval: options?.autoArchiveInterval,
         autoDeleteInterval: options?.autoDeleteInterval,
       },
-      { timeout: options?.timeout ?? 60 }
+      { timeout: options?.timeout ?? 60 },
     );
 
     const workspaceBase = options?.workspaceBase ?? this.defaultWorkspaceBase;
@@ -120,7 +128,7 @@ export class DaytonaSandboxProvider
     const sandbox = new DaytonaSandboxImpl(
       sdkSandbox.id,
       sdkSandbox,
-      workspaceBase
+      workspaceBase,
     );
 
     if (options?.initialFiles) {
@@ -128,7 +136,7 @@ export class DaytonaSandboxProvider
         Object.entries(options.initialFiles).map(([path, content]) => ({
           path,
           content,
-        }))
+        })),
       );
     }
 
@@ -141,10 +149,10 @@ export class DaytonaSandboxProvider
       return new DaytonaSandboxImpl(
         sdkSandbox.id,
         sdkSandbox,
-        this.defaultWorkspaceBase
+        this.defaultWorkspaceBase,
       );
     } catch {
-      throw new SandboxNotFoundError(sandboxId);
+      throw toApplicationFailure(new SandboxNotFoundError(sandboxId));
     }
   }
 
@@ -159,9 +167,9 @@ export class DaytonaSandboxProvider
 }
 
 // Re-exports
-export { DaytonaSandboxFileSystem } from "./filesystem";
+export { DaytonaSandboxFileSystem } from './filesystem.ts';
 export type {
   DaytonaSandbox,
   DaytonaSandboxConfig,
   DaytonaSandboxCreateOptions,
-} from "./types";
+} from './types.ts';

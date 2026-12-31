@@ -17,30 +17,30 @@
  * const sandbox = proxyE2bSandboxOps();
  * ```
  */
-import { proxyActivities, workflowInfo } from "@temporalio/workflow";
-import type { SandboxOps } from "../../../lib/sandbox/types";
-import type { E2bCaps } from "./index";
-import type { E2bSandboxCreateOptions } from "./types";
+import { proxyActivities, workflowInfo } from '@temporalio/workflow';
+import type { SandboxOps } from '../../../lib/sandbox/types.ts';
+import type { E2bCaps } from './index.ts';
+import type { E2bSandboxCreateOptions } from './types.ts';
 
-const ADAPTER_PREFIX = "e2b";
+const ADAPTER_PREFIX = 'e2b';
 
 export function proxyE2bSandboxOps(
   scope?: string,
-  options?: Parameters<typeof proxyActivities>[0]
+  options?: Parameters<typeof proxyActivities>[0],
 ): SandboxOps<E2bSandboxCreateOptions, unknown, E2bCaps> {
   const resolvedScope = scope ?? workflowInfo().workflowType;
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const acts = proxyActivities<Record<string, (...args: any[]) => any>>(
     options ?? {
-      startToCloseTimeout: "120s",
+      startToCloseTimeout: '120s',
       retry: {
         maximumAttempts: 3,
-        initialInterval: "5s",
-        maximumInterval: "60s",
+        initialInterval: '5s',
+        maximumInterval: '60s',
         backoffCoefficient: 3,
       },
-    }
+    },
   );
 
   const prefix = `${ADAPTER_PREFIX}${resolvedScope.charAt(0).toUpperCase()}${resolvedScope.slice(1)}`;
@@ -48,13 +48,13 @@ export function proxyE2bSandboxOps(
     `${prefix}${key.charAt(0).toUpperCase()}${key.slice(1)}`;
 
   return {
-    createSandbox: acts[p("createSandbox")],
-    destroySandbox: acts[p("destroySandbox")],
-    pauseSandbox: acts[p("pauseSandbox")],
-    resumeSandbox: acts[p("resumeSandbox")],
-    snapshotSandbox: acts[p("snapshotSandbox")],
-    restoreSandbox: acts[p("restoreSandbox")],
-    deleteSandboxSnapshot: acts[p("deleteSandboxSnapshot")],
-    forkSandbox: acts[p("forkSandbox")],
+    createSandbox: acts[p('createSandbox')],
+    destroySandbox: acts[p('destroySandbox')],
+    pauseSandbox: acts[p('pauseSandbox')],
+    resumeSandbox: acts[p('resumeSandbox')],
+    snapshotSandbox: acts[p('snapshotSandbox')],
+    restoreSandbox: acts[p('restoreSandbox')],
+    deleteSandboxSnapshot: acts[p('deleteSandboxSnapshot')],
+    forkSandbox: acts[p('forkSandbox')],
   } as SandboxOps<E2bSandboxCreateOptions, unknown, E2bCaps>;
 }

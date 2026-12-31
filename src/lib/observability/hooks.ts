@@ -1,23 +1,19 @@
-import { proxySinks } from "@temporalio/workflow";
-import type { ZeitlichObservabilitySinks } from "./sinks";
 import type {
-  SessionStartHook,
   SessionEndHook,
+  SessionStartHook,
   TurnCompleteHook,
-} from "../hooks/types";
-import type {
-  PostToolUseHook,
-  PostToolUseFailureHook,
-} from "../tool-router/types";
+} from '../hooks/types.ts';
+import type { PostToolUseHook, ToolMap } from '../tool-router/types.ts';
+import type { AgentObservabilityContext } from './context.ts';
+import type { ZeitlichObservabilitySinks } from './sinks.ts';
+
+import { proxySinks } from '@temporalio/workflow';
 
 export interface ObservabilityHooks {
   onSessionStart: SessionStartHook;
   onSessionEnd: SessionEndHook;
   onTurnComplete: TurnCompleteHook;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  onPostToolUse: PostToolUseHook<any, any>;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  onPostToolUseFailure: PostToolUseFailureHook<any>;
+  onPostToolUse: PostToolUseHook<ToolMap>;
 }
 
 /**
@@ -42,15 +38,20 @@ export interface ObservabilityHooks {
  * @param agentName - Agent name attached to every emitted event
  */
 export function createObservabilityHooks(
-  agentName: string
+  agentName: string,
 ): ObservabilityHooks {
   const { zeitlichMetrics } = proxySinks<ZeitlichObservabilitySinks>();
   let sessionStartMs = Date.now();
+  let observability: AgentObservabilityContext | undefined;
+  let toolCalls = 0;
 
   return {
     onSessionStart: (ctx) => {
       sessionStartMs = Date.now();
+      observability = ctx.observability;
+      toolCalls = 0;
       zeitlichMetrics.sessionStarted({
+        observability,
         agentName,
         threadId: ctx.threadId,
         metadata: ctx.metadata,
@@ -59,46 +60,49 @@ export function createObservabilityHooks(
 
     onSessionEnd: (ctx) => {
       zeitlichMetrics.sessionEnded({
+        observability,
+        toolCalls,
         agentName,
         threadId: ctx.threadId,
         exitReason: ctx.exitReason,
         turns: ctx.turns,
+        maxTurns: ctx.maxTurns,
         usage: ctx.usage,
+        ownUsageByModel: ctx.ownUsageByModel,
+        ...(ctx.contextTokens !== undefined && {
+          contextTokens: ctx.contextTokens,
+        }),
         durationMs: Date.now() - sessionStartMs,
+        metadata: ctx.metadata,
       });
     },
 
     onTurnComplete: (ctx) => {
       zeitlichMetrics.turnCompleted({
+        observability,
         agentName,
         threadId: ctx.threadId,
         turn: ctx.turn,
         toolCallCount: ctx.toolCallCount,
+        ...(ctx.model && { model: ctx.model }),
         ...(ctx.usage && { usage: ctx.usage }),
       });
     },
 
+    // Every tool call lands here exactly once, so this is the only emitter — a
+    // failure hook emitting too would double-count the calls it recovers, and
+    // miss the ones an earlier hook already recovered.
     onPostToolUse: (ctx) => {
+      toolCalls++;
       zeitlichMetrics.toolExecuted({
+        observability,
         agentName,
         toolName: ctx.toolCall.name,
         durationMs: ctx.durationMs,
-        success: true,
+        success: ctx.outcome === 'returned',
         threadId: ctx.threadId,
         turn: ctx.turn,
       });
-    },
-
-    onPostToolUseFailure: (ctx) => {
-      zeitlichMetrics.toolExecuted({
-        agentName,
-        toolName: ctx.toolCall.name,
-        durationMs: 0,
-        success: false,
-        threadId: ctx.threadId,
-        turn: ctx.turn,
-      });
-      return {};
     },
   };
 }

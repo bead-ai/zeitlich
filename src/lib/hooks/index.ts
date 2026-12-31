@@ -1,13 +1,17 @@
+export type { HookErrorDecision, HookErrorPolicy } from './error-policy.ts';
 export type {
-  SessionStartHookContext,
-  SessionStartHook,
-  SessionEndHookContext,
-  SessionEndHook,
-  TurnCompleteHookContext,
-  TurnCompleteHook,
-  PreHumanMessageAppendHookContext,
-  PreHumanMessageAppendHook,
-  PostHumanMessageAppendHookContext,
-  PostHumanMessageAppendHook,
+  BeforeCompleteHook,
+  BeforeCompleteHookContext,
+  BeforeCompleteVerdict,
   Hooks,
-} from "./types";
+  PostHumanMessageAppendHook,
+  PostHumanMessageAppendHookContext,
+  PreHumanMessageAppendHook,
+  PreHumanMessageAppendHookContext,
+  SessionEndHook,
+  SessionEndHookContext,
+  SessionStartHook,
+  SessionStartHookContext,
+  TurnCompleteHook,
+  TurnCompleteHookContext,
+} from './types.ts';

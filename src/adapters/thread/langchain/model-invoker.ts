@@ -1,17 +1,38 @@
-import type { RedisClientType as Redis } from "redis";
-import type { AgentResponse, ModelInvokerConfig } from "../../../lib/model";
-import type { StoredMessage } from "@langchain/core/messages";
-import { v4 as uuidv4 } from "uuid";
-import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
+import { toApplicationFailure } from '../../../errors-temporal/index.ts';
+import {
+  getActivityContext,
+  recordBilledUsage,
+} from '../../../lib/activity.ts';
+import type {
+  AgentResponse,
+  ModelInvokerConfig,
+} from '../../../lib/model/index.ts';
+import { startModelCall } from '../../../lib/observability/model-metrics.ts';
+import type { ThreadRedis as Redis } from '../../../lib/thread/types.ts';
+import type { TokenUsage } from '../../../lib/types.ts';
+import { classifyThrow } from '../../../shared/errors/index.ts';
+import type { IntegrationSource } from '../../../shared/metrics.ts';
 import {
   createLangChainThreadManager,
   type LangChainThreadManagerHooks,
-} from "./thread-manager";
-import { getActivityContext } from "../../../lib/activity";
+  type StoredMessage,
+} from './thread-manager.ts';
 
- 
+import type { BaseChatModel } from '@langchain/core/language_models/chat_models';
+import type { AIMessageChunk } from '@langchain/core/messages';
+import { CancelledFailure } from '@temporalio/common';
+import { randomUUID } from 'node:crypto';
+
+const SOURCE = 'langchain' satisfies IntegrationSource;
+
+const HEARTBEAT_INTERVAL_MS = 30_000;
+
+// `any` is what LangChain itself uses for a model with any call options.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type LangChainChatModel = BaseChatModel<any>;
+
 export interface LangChainModelInvokerConfig<
-  TModel extends BaseChatModel<any> = BaseChatModel<any>,
+  TModel extends LangChainChatModel = LangChainChatModel,
 > {
   redis: Redis;
   model: TModel;
@@ -23,6 +44,40 @@ export interface LangChainModelInvokerConfig<
   ttlSeconds?: number;
 }
 
+/** The model's own id, which each integration names differently. */
+function modelName(model: LangChainChatModel): string {
+  const { model: id, modelName: name } = model as {
+    model?: unknown;
+    modelName?: unknown;
+  };
+  if (typeof id === 'string') return id;
+  if (typeof name === 'string') return name;
+  return model._llmType();
+}
+
+/**
+ * LangChain's `input_tokens` counts the tokens `input_token_details` reports as
+ * read from and written to the cache, so both are split out. Counts found only
+ * in the provider's own usage are not in it, so those are added alongside.
+ */
+function toTokenUsage(response: AIMessageChunk): TokenUsage {
+  const usage = response.usage_metadata;
+  const details = usage?.input_token_details;
+  const provider = (response.response_metadata?.usage ?? {}) as {
+    cacheReadInputTokens?: number;
+    cacheWriteInputTokens?: number;
+  };
+  const cached = (details?.cache_read ?? 0) + (details?.cache_creation ?? 0);
+  return {
+    inputTokens: usage && Math.max(0, usage.input_tokens - cached),
+    outputTokens: usage?.output_tokens,
+    reasonTokens: usage?.output_token_details?.reasoning,
+    cachedWriteTokens:
+      details?.cache_creation || provider.cacheWriteInputTokens,
+    cachedReadTokens: details?.cache_read || provider.cacheReadInputTokens,
+  };
+}
+
 /**
  * Creates a LangChain-based model invoker that satisfies the generic
  * `ModelInvoker<StoredMessage>` contract.
@@ -31,7 +86,11 @@ export interface LangChainModelInvokerConfig<
  * long-running LLM calls visible to the scheduler. LangChain's streaming
  * chunk accumulation is unreliable across providers (e.g. reasoning_content
  * blocks don't merge correctly), so we use invoke() for correctness.
- * The caller is responsible for appending the response to the thread.
+ * The response is saved inside the model activity before returning.
+ *
+ * A session's `outputSchema` is not passed to the model, because LangChain has
+ * no option for it that every integration takes. The session still validates
+ * the answer against it.
  *
  * @example
  * ```typescript
@@ -45,15 +104,20 @@ export interface LangChainModelInvokerConfig<
  * return { ...createRunAgentActivity(client, invoker, "myAgent") };
  * ```
  */
- 
 export function createLangChainModelInvoker<
-  TModel extends BaseChatModel<any> = BaseChatModel<any>,
+  TModel extends LangChainChatModel = LangChainChatModel,
 >({ redis, model, hooks, ttlSeconds }: LangChainModelInvokerConfig<TModel>) {
-  return async function invokeLangChainModel(
-    config: ModelInvokerConfig
+  return async function invokeModel(
+    config: ModelInvokerConfig,
   ): Promise<AgentResponse<StoredMessage>> {
-    const { threadId, threadKey, agentName, state, metadata, assistantMessageId } =
-      config;
+    const {
+      threadId,
+      threadKey,
+      agentName,
+      state,
+      metadata,
+      assistantMessageId,
+    } = config;
     const { heartbeat, signal } = getActivityContext();
 
     const thread = createLangChainThreadManager({
@@ -63,56 +127,82 @@ export function createLangChainModelInvoker<
       hooks,
       ...(ttlSeconds !== undefined && { ttlSeconds }),
     });
-    const runId = uuidv4();
 
     // Truncate the thread starting at the id the assistant message
     // will be stored under. No-op on the first attempt; on rewind
     // retry / Temporal reset it wipes the prior attempt's assistant
     // + tool results so the LLM sees the original pre-call state.
     await thread.truncateFromId(assistantMessageId);
-    const { messages } = await thread.prepareForInvocation();
+    const { messages } = await thread.prepareForInvocation({
+      systemPrompt: state.systemPrompt,
+    });
 
-    const heartbeatInterval = heartbeat
-      ? setInterval(() => heartbeat(), 30_000)
+    const requestedModel = `${SOURCE}:${modelName(model)}`;
+    const finishCall = startModelCall(SOURCE, config, requestedModel);
+    const heartbeatTimer = heartbeat
+      ? setInterval(() => heartbeat(), HEARTBEAT_INTERVAL_MS)
       : undefined;
 
+    let response: AIMessageChunk;
     try {
-      const response = await model.invoke(messages, {
+      response = await model.invoke(messages, {
         runName: agentName,
-        runId,
+        runId: randomUUID(),
         metadata: { thread_id: `${agentName}-${threadId}`, ...metadata },
         tools: state.tools,
         signal,
       });
-
-      const toolCalls = response.tool_calls ?? [];
-
-      const providerUsage =
-        (response.response_metadata?.usage as Record<string, unknown>) ?? {};
-
-      return {
-        message: response.toDict(),
-        rawToolCalls: toolCalls.map((tc) => ({
-          id: tc.id,
-          name: tc.name,
-          args: tc.args,
-        })),
-        usage: {
-          inputTokens: response.usage_metadata?.input_tokens,
-          outputTokens: response.usage_metadata?.output_tokens,
-          reasonTokens:
-            response.usage_metadata?.output_token_details?.reasoning,
-          cachedWriteTokens:
-            response.usage_metadata?.input_token_details?.cache_creation ||
-            (providerUsage.cacheWriteInputTokens as number | undefined),
-          cachedReadTokens:
-            response.usage_metadata?.input_token_details?.cache_read ||
-            (providerUsage.cacheReadInputTokens as number | undefined),
-        },
-      };
+    } catch (error) {
+      if (signal?.aborted) {
+        finishCall('cancelled');
+        throw new CancelledFailure(
+          'LangChain model call aborted',
+          undefined,
+          error instanceof Error ? error : undefined,
+        );
+      }
+      const failure = classifyThrow(error, { source: SOURCE });
+      finishCall(failure?.kind ?? 'defect');
+      if (failure) throw toApplicationFailure(failure);
+      throw error;
     } finally {
-      if (heartbeatInterval) clearInterval(heartbeatInterval);
+      if (heartbeatTimer) clearInterval(heartbeatTimer);
     }
+
+    const usage = toTokenUsage(response);
+    const served = response.response_metadata?.model_name;
+    const servedModel =
+      typeof served === 'string' ? `${SOURCE}:${served}` : requestedModel;
+    finishCall('ok', usage, servedModel);
+
+    const dict = response.toDict();
+    const createdAt = new Date().toISOString();
+    const message: StoredMessage = {
+      ...dict,
+      data: { ...dict.data, id: assistantMessageId },
+      createdAt,
+    };
+    try {
+      await thread.append([message]);
+    } catch (error) {
+      // The retry calls the model again, so this answer is billed for nothing.
+      recordBilledUsage(servedModel, usage);
+      throw error;
+    }
+
+    return {
+      resultAppended: true,
+      createdAt,
+      message,
+      ...(typeof response.text === 'string' && { text: response.text }),
+      rawToolCalls: (response.tool_calls ?? []).map((toolCall) => ({
+        id: toolCall.id,
+        name: toolCall.name,
+        args: toolCall.args,
+      })),
+      usage,
+      model: servedModel,
+    };
   };
 }
 
@@ -121,27 +211,13 @@ export function createLangChainModelInvoker<
  * Convenience wrapper around createLangChainModelInvoker for cases where
  * you don't need to reuse the invoker.
  */
- 
 export async function invokeLangChainModel<
-  TModel extends BaseChatModel<any> = BaseChatModel<any>,
+  TModel extends LangChainChatModel = LangChainChatModel,
 >({
-  redis,
-  model,
-  hooks,
-  ttlSeconds,
   config,
-}: {
-  redis: Redis;
+  ...invokerConfig
+}: LangChainModelInvokerConfig<TModel> & {
   config: ModelInvokerConfig;
-  model: TModel;
-  hooks?: LangChainThreadManagerHooks;
-  ttlSeconds?: number;
 }): Promise<AgentResponse<StoredMessage>> {
-  const invoker = createLangChainModelInvoker({
-    redis,
-    model,
-    hooks,
-    ...(ttlSeconds !== undefined && { ttlSeconds }),
-  });
-  return invoker(config);
+  return createLangChainModelInvoker(invokerConfig)(config);
 }

@@ -1,6 +1,7 @@
-import { promises as fsp } from "node:fs";
-import { resolve, posix } from "node:path";
-import type { SandboxFileSystem, DirentEntry, FileStat } from "./types";
+import type { DirentEntry, FileStat, SandboxFileSystem } from './types.ts';
+
+import { promises as fsp } from 'node:fs';
+import { posix, resolve } from 'node:path';
 
 /**
  * Thin adapter from Node.js `fs` to {@link SandboxFileSystem}.
@@ -30,7 +31,7 @@ export class NodeFsSandboxFileSystem implements SandboxFileSystem {
   }
 
   async readFile(path: string): Promise<string> {
-    return fsp.readFile(this.abs(path), "utf-8");
+    return fsp.readFile(this.abs(path), 'utf-8');
   }
 
   async readFileBuffer(path: string): Promise<Uint8Array> {
@@ -85,7 +86,7 @@ export class NodeFsSandboxFileSystem implements SandboxFileSystem {
 
   async rm(
     path: string,
-    options?: { recursive?: boolean; force?: boolean }
+    options?: { recursive?: boolean; force?: boolean },
   ): Promise<void> {
     await fsp.rm(this.abs(path), options);
   }
@@ -93,7 +94,7 @@ export class NodeFsSandboxFileSystem implements SandboxFileSystem {
   async cp(
     src: string,
     dest: string,
-    options?: { recursive?: boolean }
+    options?: { recursive?: boolean },
   ): Promise<void> {
     await fsp.cp(this.abs(src), this.abs(dest), options);
   }

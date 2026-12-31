@@ -1,7 +1,8 @@
-import { join } from "node:path";
-import type { SandboxFileSystem } from "../sandbox/types";
-import type { Skill, SkillMetadata, SkillProvider } from "./types";
-import { parseSkillFile } from "./parse";
+import type { SandboxFileSystem } from '../sandbox/types.ts';
+import { parseSkillFile } from './parse.ts';
+import type { Skill, SkillMetadata, SkillProvider } from './types.ts';
+
+import { join } from 'node:path';
 
 /**
  * Loads skills from a directory following the agentskills.io layout:
@@ -22,17 +23,20 @@ import { parseSkillFile } from "./parse";
  * (in-memory, host FS, Wasmer, Daytona, etc.).
  */
 export class FileSystemSkillProvider implements SkillProvider {
-  constructor(
-    private readonly fs: SandboxFileSystem,
-    private readonly baseDir: string
-  ) {}
+  private readonly fs: SandboxFileSystem;
+  private readonly baseDir: string;
+
+  constructor(fs: SandboxFileSystem, baseDir: string) {
+    this.fs = fs;
+    this.baseDir = baseDir;
+  }
 
   async listSkills(): Promise<SkillMetadata[]> {
     const dirs = await this.discoverSkillDirs();
     const skills: SkillMetadata[] = [];
 
     for (const dir of dirs) {
-      const raw = await this.fs.readFile(join(this.baseDir, dir, "SKILL.md"));
+      const raw = await this.fs.readFile(join(this.baseDir, dir, 'SKILL.md'));
       const { frontmatter } = parseSkillFile(raw);
       const location = join(this.baseDir, dir);
       skills.push({
@@ -45,12 +49,12 @@ export class FileSystemSkillProvider implements SkillProvider {
   }
 
   async getSkill(name: string): Promise<Skill> {
-    const raw = await this.fs.readFile(join(this.baseDir, name, "SKILL.md"));
+    const raw = await this.fs.readFile(join(this.baseDir, name, 'SKILL.md'));
     const { frontmatter, body } = parseSkillFile(raw);
 
     if (frontmatter.name !== name) {
       throw new Error(
-        `Skill directory "${name}" contains SKILL.md with mismatched name "${frontmatter.name}"`
+        `Skill directory "${name}" contains SKILL.md with mismatched name "${frontmatter.name}"`,
       );
     }
 
@@ -58,7 +62,7 @@ export class FileSystemSkillProvider implements SkillProvider {
     const resourcePaths = await this.discoverResources(name);
     const resourceContents = await this.readResourceContents(
       location,
-      resourcePaths
+      resourcePaths,
     );
     return {
       ...frontmatter,
@@ -77,13 +81,13 @@ export class FileSystemSkillProvider implements SkillProvider {
     const skills: Skill[] = [];
 
     for (const dir of dirs) {
-      const raw = await this.fs.readFile(join(this.baseDir, dir, "SKILL.md"));
+      const raw = await this.fs.readFile(join(this.baseDir, dir, 'SKILL.md'));
       const { frontmatter, body } = parseSkillFile(raw);
       const location = join(this.baseDir, dir);
       const resourcePaths = await this.discoverResources(dir);
       const resourceContents = await this.readResourceContents(
         location,
-        resourcePaths
+        resourcePaths,
       );
       skills.push({
         ...frontmatter,
@@ -107,23 +111,23 @@ export class FileSystemSkillProvider implements SkillProvider {
     const walk = async (dir: string, prefix: string): Promise<void> => {
       const entries = await this.fs.readdirWithFileTypes(dir);
       for (const e of entries) {
-        if (e.name.startsWith(".")) continue;
+        if (e.name.startsWith('.')) continue;
         const relPath = prefix ? `${prefix}/${e.name}` : e.name;
         if (e.isDirectory) {
           await walk(join(dir, e.name), relPath);
-        } else if (e.isFile && e.name !== "SKILL.md") {
+        } else if (e.isFile && e.name !== 'SKILL.md') {
           resources.push(relPath);
         }
       }
     };
 
-    await walk(skillRoot, "");
+    await walk(skillRoot, '');
     return resources;
   }
 
   private async readResourceContents(
     location: string,
-    resources: string[]
+    resources: string[],
   ): Promise<Record<string, string> | undefined> {
     if (resources.length === 0) return undefined;
     const contents: Record<string, string> = {};
@@ -139,7 +143,7 @@ export class FileSystemSkillProvider implements SkillProvider {
 
     for (const entry of entries) {
       if (!entry.isDirectory) continue;
-      const skillPath = join(this.baseDir, entry.name, "SKILL.md");
+      const skillPath = join(this.baseDir, entry.name, 'SKILL.md');
       if (await this.fs.exists(skillPath)) {
         dirs.push(entry.name);
       }

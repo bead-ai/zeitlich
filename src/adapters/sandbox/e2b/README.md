@@ -9,10 +9,10 @@ standard `SandboxProvider` interface used by the rest of Zeitlich.
 Per-create overrides may be passed to `create()` via `E2bSandboxCreateOptions`.
 
 ```ts
-import { E2bSandboxProvider } from "zeitlich/adapters/sandbox/e2b";
+import { E2bSandboxProvider } from 'zeitlich/adapters/sandbox/e2b';
 
 const provider = new E2bSandboxProvider({
-  template: "my-template",
+  template: 'my-template',
   timeoutMs: 15 * 60 * 1000, // kill-on-abandon safety net
   keepAliveMs: 15 * 60 * 1000, // refreshed on every tool call
 });

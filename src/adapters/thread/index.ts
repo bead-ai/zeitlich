@@ -13,6 +13,7 @@
  *   LANGCHAIN_ADAPTER_ID,
  *   GOOGLE_GENAI_ADAPTER_ID,
  *   ANTHROPIC_ADAPTER_ID,
+ *   OPENAI_ADAPTER_ID,
  *   type ThreadAdapterId,
  * } from 'zeitlich/adapters/thread';
  *
@@ -24,16 +25,16 @@
  * ```
  */
 
-export { ADAPTER_ID as LANGCHAIN_ADAPTER_ID } from "./langchain/adapter-id";
-export { ADAPTER_ID as GOOGLE_GENAI_ADAPTER_ID } from "./google-genai/adapter-id";
-export { ADAPTER_ID as ANTHROPIC_ADAPTER_ID } from "./anthropic/adapter-id";
+export { ADAPTER_ID as ANTHROPIC_ADAPTER_ID } from './anthropic/adapter-id.ts';
+export { ADAPTER_ID as GOOGLE_GENAI_ADAPTER_ID } from './google-genai/adapter-id.ts';
+export { ADAPTER_ID as LANGCHAIN_ADAPTER_ID } from './langchain/adapter-id.ts';
+export { ADAPTER_ID as OPENAI_ADAPTER_ID } from './openai/adapter-id.ts';
 
-import type { ADAPTER_ID as LANGCHAIN } from "./langchain/adapter-id";
-import type { ADAPTER_ID as GOOGLE_GENAI } from "./google-genai/adapter-id";
-import type { ADAPTER_ID as ANTHROPIC } from "./anthropic/adapter-id";
+import type { ADAPTER_ID as ANTHROPIC } from './anthropic/adapter-id.ts';
+import type { ADAPTER_ID as GOOGLE_GENAI } from './google-genai/adapter-id.ts';
+import type { ADAPTER_ID as LANGCHAIN } from './langchain/adapter-id.ts';
+import type { ADAPTER_ID as OPENAI } from './openai/adapter-id.ts';
 
 /** Narrow discriminated union of every built-in thread adapter id. */
 export type ThreadAdapterId =
-  | typeof LANGCHAIN
-  | typeof GOOGLE_GENAI
-  | typeof ANTHROPIC;
+  typeof LANGCHAIN | typeof GOOGLE_GENAI | typeof ANTHROPIC | typeof OPENAI;

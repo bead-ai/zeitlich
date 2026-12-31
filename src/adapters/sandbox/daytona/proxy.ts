@@ -22,29 +22,29 @@
  * const sandbox = proxyDaytonaSandboxOps();
  * ```
  */
-import { proxyActivities, workflowInfo } from "@temporalio/workflow";
-import type { SandboxOps } from "../../../lib/sandbox/types";
-import type { DaytonaSandboxCreateOptions } from "./types";
+import { proxyActivities, workflowInfo } from '@temporalio/workflow';
+import type { SandboxOps } from '../../../lib/sandbox/types.ts';
+import type { DaytonaSandboxCreateOptions } from './types.ts';
 
-const ADAPTER_PREFIX = "daytona";
+const ADAPTER_PREFIX = 'daytona';
 
 export function proxyDaytonaSandboxOps(
   scope?: string,
-  options?: Parameters<typeof proxyActivities>[0]
+  options?: Parameters<typeof proxyActivities>[0],
 ): SandboxOps<DaytonaSandboxCreateOptions, unknown, never> {
   const resolvedScope = scope ?? workflowInfo().workflowType;
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const acts = proxyActivities<Record<string, (...args: any[]) => any>>(
     options ?? {
-      startToCloseTimeout: "120s",
+      startToCloseTimeout: '120s',
       retry: {
         maximumAttempts: 3,
-        initialInterval: "5s",
-        maximumInterval: "60s",
+        initialInterval: '5s',
+        maximumInterval: '60s',
         backoffCoefficient: 3,
       },
-    }
+    },
   );
 
   const prefix = `${ADAPTER_PREFIX}${resolvedScope.charAt(0).toUpperCase()}${resolvedScope.slice(1)}`;
@@ -52,7 +52,7 @@ export function proxyDaytonaSandboxOps(
     `${prefix}${key.charAt(0).toUpperCase()}${key.slice(1)}`;
 
   return {
-    createSandbox: acts[p("createSandbox")],
-    destroySandbox: acts[p("destroySandbox")],
+    createSandbox: acts[p('createSandbox')],
+    destroySandbox: acts[p('destroySandbox')],
   } as SandboxOps<DaytonaSandboxCreateOptions, unknown, never>;
 }

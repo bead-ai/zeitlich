@@ -1,4 +1,4 @@
-import type { BaseMessage, MessageContent } from "@langchain/core/messages";
+import type { BaseMessage, MessageContent } from '@langchain/core/messages';
 
 type ContentBlock = MessageContent extends (infer U)[] | string ? U : never;
 
@@ -12,11 +12,11 @@ type ContentBlock = MessageContent extends (infer U)[] | string ? U : never;
  */
 export function appendCachePoint(
   block: ContentBlock,
-  { maxBlocks = 4 }: { maxBlocks?: number } = {}
+  { maxBlocks = 4 }: { maxBlocks?: number } = {},
 ): (
   message: BaseMessage,
   index: number,
-  messages: readonly BaseMessage[]
+  messages: readonly BaseMessage[],
 ) => BaseMessage {
   return (message, index, messages) => {
     const isLast = index === messages.length - 1;
@@ -26,9 +26,9 @@ export function appendCachePoint(
       if (Array.isArray(content)) {
         if (content.some((b) => b.type === block.type)) return message;
         message.content = [...content, block];
-      } else if (typeof content === "string") {
+      } else if (typeof content === 'string') {
         message.content = [
-          { type: "text", text: content },
+          { type: 'text', text: content },
           block,
         ] satisfies MessageContent;
       }

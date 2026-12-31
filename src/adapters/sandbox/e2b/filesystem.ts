@@ -1,15 +1,15 @@
-import { FileType, type Sandbox as E2bSdkSandbox } from "@e2b/code-interpreter";
+import { FileType, type Sandbox as E2bSdkSandbox } from '@e2b/code-interpreter';
 import type {
   SandboxFileSystem,
   DirentEntry,
   FileStat,
-} from "../../../lib/sandbox/types";
-import { posix } from "node:path";
+} from '../../../lib/sandbox/types.ts';
+import { posix } from 'node:path';
 
 function toArrayBuffer(u8: Uint8Array): ArrayBuffer {
   return u8.buffer.slice(
     u8.byteOffset,
-    u8.byteOffset + u8.byteLength
+    u8.byteOffset + u8.byteLength,
   ) as ArrayBuffer;
 }
 
@@ -23,11 +23,12 @@ function toArrayBuffer(u8: Uint8Array): ArrayBuffer {
 export class E2bSandboxFileSystem implements SandboxFileSystem {
   readonly workspaceBase: string;
 
-  constructor(
-    private sandbox: E2bSdkSandbox,
-    workspaceBase = "/home/user"
-  ) {
-    this.workspaceBase = posix.resolve("/", workspaceBase);
+  private sandbox: E2bSdkSandbox;
+
+  constructor(sandbox: E2bSdkSandbox, workspaceBase = '/home/user') {
+    this.sandbox = sandbox;
+
+    this.workspaceBase = posix.resolve('/', workspaceBase);
   }
 
   private normalisePath(path: string): string {
@@ -40,13 +41,13 @@ export class E2bSandboxFileSystem implements SandboxFileSystem {
 
   async readFileBuffer(path: string): Promise<Uint8Array> {
     return this.sandbox.files.read(this.normalisePath(path), {
-      format: "bytes",
+      format: 'bytes',
     });
   }
 
   async writeFile(path: string, content: string | Uint8Array): Promise<void> {
     const norm = this.normalisePath(path);
-    if (typeof content === "string") {
+    if (typeof content === 'string') {
       await this.sandbox.files.write(norm, content);
     } else {
       await this.sandbox.files.write(norm, toArrayBuffer(content));
@@ -55,14 +56,14 @@ export class E2bSandboxFileSystem implements SandboxFileSystem {
 
   async appendFile(path: string, content: string | Uint8Array): Promise<void> {
     const norm = this.normalisePath(path);
-    let existing = "";
+    let existing = '';
     try {
       existing = await this.sandbox.files.read(norm);
     } catch {
       // file doesn't exist yet — write from scratch
     }
     const addition =
-      typeof content === "string" ? content : new TextDecoder().decode(content);
+      typeof content === 'string' ? content : new TextDecoder().decode(content);
     await this.sandbox.files.write(norm, existing + addition);
   }
 
@@ -107,7 +108,7 @@ export class E2bSandboxFileSystem implements SandboxFileSystem {
 
   async rm(
     path: string,
-    options?: { recursive?: boolean; force?: boolean }
+    options?: { recursive?: boolean; force?: boolean },
   ): Promise<void> {
     const norm = this.normalisePath(path);
     try {
@@ -120,7 +121,7 @@ export class E2bSandboxFileSystem implements SandboxFileSystem {
   async cp(
     src: string,
     dest: string,
-    _options?: { recursive?: boolean }
+    _options?: { recursive?: boolean },
   ): Promise<void> {
     const normSrc = this.normalisePath(src);
     const normDest = this.normalisePath(dest);

@@ -1,4 +1,4 @@
-import type { SandboxFileSystem } from "./types";
+import type { SandboxFileSystem } from './types.ts';
 
 const basename = (path: string, separator: string): string => {
   if (path[path.length - 1] === separator) path = path.slice(0, -1);
@@ -7,19 +7,19 @@ const basename = (path: string, separator: string): string => {
 };
 
 const printTree = async (
-  tab = "",
-  children: ((tab: string) => Promise<string | null>)[]
+  tab = '',
+  children: ((tab: string) => Promise<string | null>)[],
 ): Promise<string> => {
-  let str = "";
+  let str = '';
   let last = children.length - 1;
   for (; last >= 0; last--) if (children[last]) break;
   for (let i = 0; i <= last; i++) {
     const fn = children[i];
     if (!fn) continue;
     const isLast = i === last;
-    const child = await fn(tab + (isLast ? " " : "│") + "  ");
-    const branch = child ? (isLast ? "└─" : "├─") : "│";
-    str += "\n" + tab + branch + (child ? " " + child : "");
+    const child = await fn(`${tab + (isLast ? ' ' : '│')}  `);
+    const branch = child ? (isLast ? '└─' : '├─') : '│';
+    str += `\n${tab}${branch}${child ? ` ${child}` : ''}`;
   }
   return str;
 };
@@ -53,19 +53,19 @@ export const toTree = async (
   fs: SandboxFileSystem,
   opts: {
     dir?: string;
-    separator?: "/" | "\\";
+    separator?: '/' | '\\';
     depth?: number;
     tab?: string;
     sort?: boolean;
-  } = {}
+  } = {},
 ): Promise<string> => {
-  const separator = opts.separator || "/";
+  const separator = opts.separator || '/';
   let dir = opts.dir || separator;
   if (dir[dir.length - 1] !== separator) dir += separator;
-  const tab = opts.tab || "";
+  const tab = opts.tab || '';
   const depth = opts.depth ?? 10;
   const sort = opts.sort ?? true;
-  let subtree = " (...)";
+  let subtree = ' (...)';
   if (depth > 0) {
     const list = await fs.readdirWithFileTypes(dir);
     if (sort) {
@@ -91,13 +91,11 @@ export const toTree = async (
             tab,
           });
         } else if (entry.isSymbolicLink) {
-          return (
-            "" + entry.name + " → " + (await fs.readlink(dir + entry.name))
-          );
+          return `${entry.name} → ${await fs.readlink(dir + entry.name)}`;
         } else {
-          return "" + entry.name;
+          return `${entry.name}`;
         }
-      })
+      }),
     );
   }
   const base = basename(dir, separator) + separator;

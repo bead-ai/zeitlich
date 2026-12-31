@@ -1,5 +1,6 @@
-import type { SessionExitReason, TokenUsage } from "../types";
-import type { ToolMap, ToolRouterHooks } from "../tool-router/types";
+import type { AgentObservabilityContext } from '../observability/context.ts';
+import type { ToolMap, ToolRouterHooks } from '../tool-router/types.ts';
+import type { SessionExitReason, TokenUsage, UsageByModel } from '../types.ts';
 
 // ============================================================================
 // Session Lifecycle Hooks
@@ -9,6 +10,7 @@ import type { ToolMap, ToolRouterHooks } from "../tool-router/types";
  * Context for SessionStart hook - called when session begins
  */
 export interface SessionStartHookContext {
+  observability?: AgentObservabilityContext;
   threadId: string;
   agentName: string;
   metadata: Record<string, unknown>;
@@ -18,18 +20,25 @@ export interface SessionStartHookContext {
  * SessionStart hook - called when session begins
  */
 export type SessionStartHook = (
-  ctx: SessionStartHookContext
+  ctx: SessionStartHookContext,
 ) => void | Promise<void>;
 
 /**
  * Context for SessionEnd hook - called when session ends
  */
 export interface SessionEndHookContext {
+  observability?: AgentObservabilityContext;
   threadId: string;
   agentName: string;
   exitReason: SessionExitReason;
   turns: number;
+  maxTurns: number;
+  /** This session's usage, subagents included. */
   usage: TokenUsage;
+  /** The part of `usage` this agent spent itself, per model. */
+  ownUsageByModel: UsageByModel;
+  /** Thread length at the session's last model call, in tokens. */
+  contextTokens?: number;
   metadata: Record<string, unknown>;
 }
 
@@ -37,7 +46,7 @@ export interface SessionEndHookContext {
  * SessionEnd hook - called when session ends
  */
 export type SessionEndHook = (
-  ctx: SessionEndHookContext
+  ctx: SessionEndHookContext,
 ) => void | Promise<void>;
 
 /**
@@ -51,6 +60,8 @@ export interface TurnCompleteHookContext {
   turn: number;
   /** Number of tool calls the model requested this turn */
   toolCallCount: number;
+  /** The model that served this turn, as `<provider>:<model>`, if reported */
+  model?: string;
   /** Token usage reported by the model for this turn, if available */
   usage?: TokenUsage;
 }
@@ -59,7 +70,7 @@ export interface TurnCompleteHookContext {
  * TurnComplete hook - called after each agent turn commits
  */
 export type TurnCompleteHook = (
-  ctx: TurnCompleteHookContext
+  ctx: TurnCompleteHookContext,
 ) => void | Promise<void>;
 
 // ============================================================================
@@ -78,7 +89,7 @@ export interface PreHumanMessageAppendHookContext<TContent = unknown> {
  * PreHumanMessageAppend hook - called before each human message is appended to the thread
  */
 export type PreHumanMessageAppendHook<TContent = unknown> = (
-  ctx: PreHumanMessageAppendHookContext<TContent>
+  ctx: PreHumanMessageAppendHookContext<TContent>,
 ) => void | Promise<void>;
 
 /**
@@ -93,7 +104,7 @@ export interface PostHumanMessageAppendHookContext<TContent = unknown> {
  * PostHumanMessageAppend hook - called after each human message is appended to the thread
  */
 export type PostHumanMessageAppendHook<TContent = unknown> = (
-  ctx: PostHumanMessageAppendHookContext<TContent>
+  ctx: PostHumanMessageAppendHookContext<TContent>,
 ) => void | Promise<void>;
 
 // ============================================================================
@@ -120,4 +131,33 @@ export interface Hooks<
   onSessionEnd?: SessionEndHook;
   /** Called after each agent turn commits (excludes rewound turns) */
   onTurnComplete?: TurnCompleteHook;
+  /**
+   * Called when the model has answered without calling a tool, before the
+   * session completes. Returning `continueWith` sends that message instead,
+   * and the session carries on; `maxTurns` still bounds it. Not called once
+   * the session has been stopped.
+   */
+  onBeforeComplete?: BeforeCompleteHook;
 }
+
+export interface BeforeCompleteHookContext {
+  threadId: string;
+  agentName: string;
+  turn: number;
+  finalMessage: unknown;
+  /** The answer parsed by the session's `outputSchema`, when it has one. */
+  output?: unknown;
+}
+
+export interface BeforeCompleteVerdict {
+  /** Sent to the model instead of completing. */
+  continueWith?: string;
+}
+
+export type BeforeCompleteHook = (
+  ctx: BeforeCompleteHookContext,
+) =>
+  | void
+  | BeforeCompleteVerdict
+  | PromiseLike<void>
+  | Promise<BeforeCompleteVerdict | undefined>;

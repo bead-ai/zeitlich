@@ -1,24 +1,22 @@
-export type {
-  SubagentChildWorkflowOptions,
-  SubagentConfig,
-  SubagentContext,
-  SubagentDefinition,
-  SubagentFnResult,
-  SubagentHooks,
-  SubagentHandlerResponse,
-  SubagentSandboxConfig,
-  SubagentWorkflow,
-  SubagentWorkflowInput,
-  SubagentSessionInput,
-  InferSubagentResult,
-} from "./types";
-export { createSubagentTool, SUBAGENT_TOOL_NAME } from "./tool";
-export type { SubagentArgs } from "./tool";
 export {
-  createSubagentHandler,
-  DEFAULT_SUBAGENT_WORKFLOW_RUN_TIMEOUT,
-} from "./handler";
-export { defineSubagent } from "./define";
-export { defineSubagentWorkflow } from "./workflow";
-export { buildSubagentRegistration } from "./register";
-export { childSandboxReadySignal } from "./signals";
+  createActionLogRelay,
+  LIVE_RELAY_BATCH_MAX_ENTRIES,
+  ON_COMPLETE_BUNDLE_MAX_BYTES,
+  ON_COMPLETE_BUNDLE_MAX_ENTRIES,
+} from './action-log-relay.ts';
+export type {
+  BackgroundSubagentStatus,
+  BackgroundSubagentTask,
+  SettledBackgroundSubagent,
+  SubagentWaitArgs,
+} from './background.ts';
+export { formatSubagentNotification } from './background.ts';
+export { defineSubagent } from './define.ts';
+export { DEFAULT_SUBAGENT_WORKFLOW_RUN_TIMEOUT } from './handler.ts';
+export type { ForkedSubagentArgs } from './self.ts';
+export { defineForkedSubagentWorkflow } from './self.ts';
+export { actionLogAppendSignal } from './signals.ts';
+export type { SubagentArgs } from './tool.ts';
+export { SUBAGENT_WAIT_TOOL_NAME } from './tool.ts';
+export { resolveSubagentRelayMode } from './types.ts';
+export { defineSubagentWorkflow } from './workflow.ts';

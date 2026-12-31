@@ -1,8 +1,9 @@
-import z from "zod";
-import type { ToolDefinition } from "../../lib/tool-router";
+import type { ToolDefinition } from '../../lib/tool-router/index.ts';
+
+import { z } from 'zod';
 
 export const askUserQuestionTool = {
-  name: "AskUserQuestion" as const,
+  name: 'AskUserQuestion' as const,
   description: `Use this tool when you need to ask the user questions during execution. This allows you to:
 
 1. Gather user preferences or requirements
@@ -19,27 +20,26 @@ Usage notes:
   schema: z.object({
     questions: z.array(
       z.object({
-        question: z.string().describe("The full question text to display"),
+        question: z.string().describe('The full question text to display'),
         header: z
           .string()
-          .describe("Short label for the question (max 12 characters)"),
+          .describe('Short label for the question (max 12 characters)'),
         options: z
           .array(
             z.object({
               label: z.string(),
               description: z.string(),
-            })
+            }),
           )
           .min(0)
           .max(4)
-          .describe("Array of 0-4 choices, each with label and description"),
+          .describe('Array of 0-4 choices, each with label and description'),
         multiSelect: z
           .boolean()
-          .describe("If true, users can select multiple options"),
-      })
+          .describe('If true, users can select multiple options'),
+      }),
     ),
   }),
-  strict: true,
 } satisfies ToolDefinition;
 
 export type AskUserQuestionArgs = z.infer<typeof askUserQuestionTool.schema>;

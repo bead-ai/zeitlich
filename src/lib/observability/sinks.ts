@@ -1,34 +1,47 @@
-import type { Sinks } from "@temporalio/workflow";
-import type { TokenUsage, SessionExitReason } from "../types";
+import type { SessionExitReason, TokenUsage, UsageByModel } from '../types.ts';
+import type { AgentObservabilityContext } from './context.ts';
+
+import type { Sinks } from '@temporalio/workflow';
 
 // ============================================================================
 // Sink Event Types
 // ============================================================================
 
 export interface SessionStartedEvent {
+  observability?: AgentObservabilityContext;
   agentName: string;
   threadId: string;
   metadata: Record<string, unknown>;
 }
 
 export interface SessionEndedEvent {
+  observability?: AgentObservabilityContext;
+  toolCalls?: number;
   agentName: string;
   threadId: string;
   exitReason: SessionExitReason;
   turns: number;
+  maxTurns: number;
   usage: TokenUsage;
+  ownUsageByModel: UsageByModel;
+  /** Thread length at the session's last model call, in tokens. */
+  contextTokens?: number;
   durationMs: number;
+  metadata: Record<string, unknown>;
 }
 
 export interface TurnCompletedEvent {
+  observability?: AgentObservabilityContext;
   agentName: string;
   threadId: string;
   turn: number;
   toolCallCount: number;
+  model?: string;
   usage?: TokenUsage;
 }
 
 export interface ToolExecutedEvent {
+  observability?: AgentObservabilityContext;
   agentName: string;
   toolName: string;
   durationMs: number;

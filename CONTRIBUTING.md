@@ -6,7 +6,7 @@ Thanks for your interest in contributing! This guide will help you get started.
 
 ### Prerequisites
 
-- Node.js >= 18
+- Node.js >= 20.3
 - Temporal server (`temporal server start-dev`)
 - Redis
 
@@ -27,7 +27,11 @@ npm run typecheck # Type checking
 npm run lint      # Lint with ESLint
 npm run lint:fix  # Lint and auto-fix
 npm run format    # Format with Prettier
+npm test          # Unit tests
+npm run test:integration # Agents on a Temporal test server
 ```
+
+The unit tests need neither Redis nor Temporal. The integration tests start a Temporal test server themselves, downloading the Temporal CLI on the first run; set `TEMPORAL_CLI_PATH` to use one you have.
 
 A pre-commit hook runs `lint` and `typecheck` automatically via Husky.
 
@@ -37,11 +41,24 @@ A pre-commit hook runs `lint` and `typecheck` automatically via Husky.
 src/
 ├── index.ts              # Activity entry point (zeitlich)
 ├── workflow.ts            # Workflow entry point (zeitlich/workflow)
+├── errors.ts              # Failures and their Temporal mapping (zeitlich/errors)
+├── errors-temporal/       # Failures to and from ApplicationFailure
+├── shared/                # Failure, result, logging and metrics primitives
+├── testing/               # Scripted model, thread recorder, test server (zeitlich/testing)
 ├── lib/                   # Core library code
 │   ├── types.ts           # Core shared types (zero internal deps)
 │   ├── hooks/             # Session lifecycle + message hooks, Hooks aggregate
 │   ├── model/             # AgentResponse, ModelInvoker, workflow helpers
 │   ├── session/           # createSession, SessionConfig, ThreadOps
+│   ├── conversation/      # Conversations over a session
+│   ├── action-log/        # What an agent did, as entries a host can show
+│   ├── stream/            # Live stream of a running agent
+│   ├── run-timeline/      # A finished run as ordered entries
+│   ├── run-map/           # A run reduced to one line per turn
+│   ├── run-inspect/       # Run groups and the tools over them (zeitlich/inspect)
+│   ├── sidecar/           # A second model that reviews the run
+│   ├── memory/            # Files shown to the agent across runs
+│   ├── virtual-fs/        # Files served from the host's own store
 │   ├── state/             # createAgentStateManager, AgentState types
 │   ├── thread/            # Thread manager, ID generation
 │   ├── tool-router/       # Tool routing, execution, hook pipeline
@@ -53,22 +70,29 @@ src/
 │   ├── edit/
 │   ├── glob/
 │   └── ...
-└── adapters/              # LLM provider adapters
-    └── thread/langchain/  # LangChain adapter (thread ops + model invoker)
+└── adapters/              # One directory per provider
+    ├── thread/            # anthropic, openai, google-genai, langchain
+    ├── sandbox/           # daytona, e2b
+    ├── browser/           # agentcore, kernel
+    └── mcp/               # Remote MCP servers
 ```
 
 Each `lib/` subdirectory has its own `types.ts` and `index.ts` barrel. The dependency chain flows downward: `types.ts` (core) → `tool-router/` → `hooks/`, `subagent/`, `session/`, etc.
 
-Two entry points exist due to Temporal's workflow sandboxing:
+The main entry points are split because of Temporal's workflow sandboxing:
 
 - **`zeitlich/workflow`** — Pure TypeScript, safe for Temporal workflow files (no Node.js APIs or external deps)
 - **`zeitlich`** — Full functionality for activities, workers, and Node.js code
+
+`package.json` maps the rest. Each export also has a `zeitlich-source` condition that resolves to the TypeScript source: the test configs set it, so tests that import `zeitlich/...` run what is in `src/` without a build.
+
+An optional dependency may only be imported by the entry points that need it. In particular, nothing `src/index.ts` or `src/workflow.ts` reaches may import a provider SDK statically.
 
 ## Making Changes
 
 1. **Fork & branch** — Create a feature branch from `main`
 2. **Make your changes** — Keep commits focused and atomic
-3. **Ensure checks pass** — Run `npm run lint && npm run typecheck` before pushing
+3. **Ensure checks pass** — Run `npm run lint && npm run typecheck && npm test` before pushing
 4. **Submit a PR** — Open a pull request against `main`
 
 ## Commit Convention
@@ -90,7 +114,7 @@ Example: `feat: add support for streaming tool responses`
 
 ## Code Style
 
-- **Formatter**: Prettier (double quotes, semicolons, 2-space indent, trailing commas)
+- **Formatter**: Prettier (single quotes, semicolons, 2-space indent, trailing commas)
 - **Linter**: ESLint with typescript-eslint
 - Run `npm run format` and `npm run lint:fix` to auto-fix
 
@@ -98,7 +122,7 @@ Example: `feat: add support for streaming tool responses`
 
 - Keep PRs small and focused on a single concern
 - Include a clear description of what changed and why
-- Make sure all checks pass (lint, typecheck)
+- Make sure all checks pass (lint, typecheck, tests)
 - Link related issues with `Fixes #123` or `Closes #123`
 
 ## Reporting Issues

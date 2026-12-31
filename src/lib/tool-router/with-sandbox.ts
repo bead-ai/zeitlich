@@ -1,26 +1,27 @@
-import type { Sandbox } from "../sandbox/types";
-import { SandboxNotFoundError } from "../sandbox/types";
-import type { JsonValue } from "../state/types";
+import { decodeFailure } from '../../errors-temporal/index.ts';
+
+import type { Sandbox } from '../sandbox/types.ts';
+import type { JsonValue } from '../state/types.ts';
 import type {
   ActivityToolHandler,
   RouterContext,
   ToolHandlerResponse,
-} from "./types";
+} from './types.ts';
 
 /**
  * Options for {@link withSandbox}.
  */
 export interface WithSandboxOptions {
   /**
-   * If `true`, a {@link SandboxNotFoundError} thrown by `manager.getSandbox`
+   * If `true`, a `SandboxNotFoundError` raised by `manager.getSandbox`
    * is translated into a structured tool-handler response (instead of
    * propagating). This lets the agent return a graceful error to the model
    * rather than crashing the workflow when the backing sandbox has been
-   * killed mid-run (e.g. because the E2B `timeoutMs` lifetime elapsed).
+   * killed mid-run (e.g. because a provider-side lifetime timeout elapsed).
    *
    * Off by default to preserve the existing contract for callers that rely
    * on the error bubbling out. New callers should generally enable this in
-   * combination with the E2B `keepAliveMs` provider option.
+   * combination with a provider-level keep-alive option, where supported.
    *
    * @default false
    */
@@ -47,6 +48,17 @@ export interface SandboxContext extends RouterContext {
 }
 
 /**
+ * The failure travels as data across the Temporal boundary, so the tag is read
+ * from the decoded outcome rather than matched with `instanceof`.
+ */
+function isSandboxNotFound(err: unknown): boolean {
+  const decoded = decodeFailure(err);
+  return (
+    decoded.tag === 'Application' && decoded.failure.tag === 'sandbox.not_found'
+  );
+}
+
+/**
  * Wraps a tool handler that requires a {@link Sandbox}, automatically
  * resolving it from the manager via the `sandboxId` on the router context.
  *
@@ -67,7 +79,7 @@ export interface SandboxContext extends RouterContext {
  * import { withSandbox, type SandboxContext } from 'zeitlich';
  *
  * // Generic sandbox — works with any provider:
- * const bashHandler: ActivityToolHandler<BashArgs, ExecResult, SandboxContext> =
+ * const bashHandler: ActivityToolHandler<{ command: string }, ExecResult, SandboxContext> =
  *   async (args, { sandbox }) => {
  *     const result = await sandbox.exec(args.command);
  *     return { toolResponse: result.stdout, data: result };
@@ -92,9 +104,9 @@ export function withSandbox<
   manager: { getSandbox(id: string): Promise<TSandbox> },
   handler: (
     args: TArgs,
-    context: RouterContext & { sandbox: TSandbox; sandboxId: string }
+    context: RouterContext & { sandbox: TSandbox; sandboxId: string },
   ) => Promise<ToolHandlerResponse<TResult, TToolResponse>>,
-  options?: WithSandboxOptions
+  options?: WithSandboxOptions,
 ): ActivityToolHandler<
   TArgs,
   TResult | null,
@@ -113,7 +125,7 @@ export function withSandbox<
     try {
       sandbox = await manager.getSandbox(context.sandboxId);
     } catch (err) {
-      if (translateSandboxNotFound && err instanceof SandboxNotFoundError) {
+      if (translateSandboxNotFound && isSandboxNotFound(err)) {
         return {
           toolResponse:
             options?.sandboxNotFoundToolResponse ??

@@ -1,8 +1,9 @@
-import z from "zod";
-import type { ToolDefinition } from "../../lib/tool-router";
+import type { ToolDefinition } from '../../lib/tool-router/index.ts';
+
+import { z } from 'zod';
 
 export const taskCreateTool = {
-  name: "TaskCreate" as const,
+  name: 'TaskCreate' as const,
   description: `Use this tool to create a structured task list. This helps you track progress, organize complex tasks, and demonstrate thoroughness to the user.
   It also helps the user understand the progress of the task and overall progress of their requests.
   
@@ -12,8 +13,6 @@ export const taskCreateTool = {
   
   - Complex multi-step tasks - When a task requires 3 or more distinct steps or actions
   - Non-trivial and complex tasks - Tasks that require careful planning or multiple operations
-  - User explicitly requests todo list - When the user directly asks you to use the todo list
-  - User provides multiple tasks - When users provide a list of things to be done (numbered or comma-separated)
   - After receiving new instructions - Immediately capture user requirements as tasks
   - When you start working on a task - Mark it as in_progress BEFORE beginning work
   - After completing a task - Mark it as completed and add any new follow-up tasks discovered during implementation
@@ -23,7 +22,6 @@ export const taskCreateTool = {
   Skip using this tool when:
   - There is only a single, straightforward task
   - The task is trivial and tracking it provides no organizational benefit
-  - The task can be completed in less than 3 trivial steps
   - The task is purely conversational or informational
   
   NOTE that you should not use this tool if there is only one trivial task to do. In this case you are better off just doing the task directly.
@@ -39,28 +37,26 @@ export const taskCreateTool = {
   ## Tips
   
   - Create tasks with clear, specific subjects that describe the outcome
-  - Include enough detail in the description for another agent to understand and complete the task
-  - After creating tasks, use TaskUpdate to set up dependencies (blocks/blockedBy) if needed
-  - Check TaskList first to avoid creating duplicate tasks`,
+  - After creating tasks, use TaskUpdate to set up dependencies (blocks/blockedBy) if needed`,
   schema: z.object({
     subject: z
       .string()
       .describe(
-        'A brief, actionable title in imperative form (e.g., "Fix authentication bug in login flow")'
+        'A brief, actionable title in imperative form (e.g., "Fix authentication bug in login flow")',
       ),
     description: z
       .string()
       .describe(
-        "Detailed description of what needs to be done, including context and acceptance criteria"
+        'Detailed description of what needs to be done, including context and acceptance criteria',
       ),
     activeForm: z
       .string()
       .describe(
-        'Present continuous form shown in spinner when task is in_progress (e.g., "Fixing authentication bug"). This is displayed to the user while you work on the task.'
+        'Present continuous form shown in spinner when task is in_progress (e.g., "Fixing authentication bug"). This is displayed to the user while you work on the task.',
       ),
     metadata: z
       .record(z.string(), z.string())
-      .describe("Arbitrary key-value pairs for tracking"),
+      .describe('Arbitrary key-value pairs for tracking'),
   }),
 } satisfies ToolDefinition;
 

@@ -1,5 +1,8 @@
-import type { Sandbox, SandboxCreateOptions } from "../../../lib/sandbox/types";
-import type { E2bSandboxFileSystem } from "./filesystem";
+import type {
+  Sandbox,
+  SandboxCreateOptions,
+} from '../../../lib/sandbox/types.ts';
+import type { E2bSandboxFileSystem } from './filesystem.ts';
 
 /**
  * An E2B-backed {@link Sandbox} with its typed filesystem.
@@ -51,11 +54,11 @@ export interface E2bSandboxConfig {
   /** Default outbound internet access policy */
   allowInternetAccess?: boolean;
   /** Default outbound network allow/deny rules */
-  network?: SandboxCreateOptions["network"];
+  network?: SandboxCreateOptions['network'];
   /** Default metadata surfaced via provider list/query APIs */
-  metadata?: SandboxCreateOptions["metadata"];
+  metadata?: SandboxCreateOptions['metadata'];
   /** Default sandbox timeout behaviour */
-  lifecycle?: SandboxCreateOptions["lifecycle"];
+  lifecycle?: SandboxCreateOptions['lifecycle'];
 }
 
 export interface E2bSandboxCreateOptions extends SandboxCreateOptions {

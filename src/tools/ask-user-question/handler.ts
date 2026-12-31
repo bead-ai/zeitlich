@@ -1,12 +1,13 @@
-import type { ActivityToolHandler } from "../../lib/tool-router";
-import type { AskUserQuestionArgs } from "./tool";
+import type { ActivityToolHandler } from '../../lib/tool-router/index.ts';
+import type { AskUserQuestionArgs } from './tool.ts';
 
 /**
  * Creates a handler for the AskUserQuestion tool.
  * Returns question data for display to the user via your UI layer.
  *
- * Typically paired with `stateManager.waitForInput()` in a `hooks.onPostToolUse`
- * callback to pause the agent loop until the user responds.
+ * Typically paired with `stateManager.waitForInput()` in a
+ * `hooks.onPostToolUseSuccess` callback to pause the agent loop until the
+ * user responds.
  *
  * @example
  * ```typescript
@@ -22,7 +23,7 @@ import type { AskUserQuestionArgs } from "./tool";
  *     ...askUserQuestionTool,
  *     handler: askUserQuestionHandlerActivity,
  *     hooks: {
- *       onPostToolUse: () => { stateManager.waitForInput(); },
+ *       onPostToolUseSuccess: () => { stateManager.waitForInput(); },
  *     },
  *   }),
  * }
@@ -42,7 +43,7 @@ export const createAskUserQuestionHandler =
   > =>
   async (args) => {
     return {
-      toolResponse: "Question submitted",
+      toolResponse: 'Question submitted',
       data: { questions: args.questions },
     };
   };

@@ -1,112 +1,92 @@
-import { describe, expect, it, beforeEach } from "vitest";
-import { bashHandler } from "./handler";
-import { withSandbox } from "../../lib/tool-router/with-sandbox";
-import { SandboxManager } from "../../lib/sandbox/manager";
-import { InMemorySandboxProvider } from "../../test-utils/in-memory-sandbox";
-import type { RouterContext } from "../../lib/tool-router/types";
-import type { Sandbox, SandboxCreateOptions } from "../../lib/sandbox";
+import type {
+  ExecResult,
+  Sandbox,
+  SandboxCreateOptions,
+} from '../../lib/sandbox/types.ts';
+import { SandboxManager } from '../../lib/sandbox/manager.ts';
+import type { RouterContext } from '../../lib/tool-router/types.ts';
+import { withSandbox } from '../../lib/tool-router/with-sandbox.ts';
+import { InMemorySandboxProvider } from '../../testing/in-memory-sandbox.ts';
+import { bashHandler } from './handler.ts';
 
-describe("bash handler with sandbox", () => {
-  let manager: SandboxManager<SandboxCreateOptions, Sandbox, "inMemory">;
-  let sandboxId: string;
-  let handler: ReturnType<
-    typeof withSandbox<
-      Parameters<typeof bashHandler>[0],
-      Awaited<ReturnType<typeof bashHandler>>["data"]
-    >
-  >;
+import { describe, expect, it } from 'vitest';
 
-  beforeEach(async () => {
-    manager = new SandboxManager(new InMemorySandboxProvider());
-    const result = await manager.create({
-      initialFiles: { "/home/user/hello.txt": "world" },
-    });
-    expect(result).not.toBeNull();
-    sandboxId = (result as NonNullable<typeof result>).sandboxId;
-    handler = withSandbox(manager, bashHandler);
-  });
+// The in-memory sandbox does not run a real shell; `exec` is stubbed. These
+// tests cover the handler's wiring and response formatting, not shell
+// semantics.
 
-  const ctx = (id: string): RouterContext => ({
-    sandboxId: id,
-    threadId: "test-thread",
-    toolCallId: "test-call",
-    toolName: "Bash",
-  });
+const ctx = (id: string): RouterContext => ({
+  sandboxId: id,
+  threadId: 'test-thread',
+  toolCallId: 'test-call',
+  toolName: 'Bash',
+});
 
-  it("executes echo and captures stdout", async () => {
-    const { data } = await handler(
-      { command: "echo 'hello world'" },
-      ctx(sandboxId)
+async function setup(exec?: (command: string) => ExecResult) {
+  const manager: SandboxManager<SandboxCreateOptions, Sandbox, 'inMemory'> =
+    new SandboxManager(
+      new InMemorySandboxProvider(exec ? { exec } : undefined),
     );
-    expect(data).not.toBeNull();
-    expect(data?.stdout.trim()).toBe("hello world");
+  const result = await manager.create();
+  const sandboxId = (result as NonNullable<typeof result>).sandboxId;
+  const handler = withSandbox(manager, bashHandler);
+  return { manager, sandboxId, handler };
+}
+
+describe('bash handler with sandbox', () => {
+  it('forwards the command to sandbox.exec and returns its result', async () => {
+    let received: string | undefined;
+    const { sandboxId, handler } = await setup((command) => {
+      received = command;
+      return { exitCode: 0, stdout: 'canned-out', stderr: 'canned-err' };
+    });
+
+    const { data } = await handler({ command: 'echo hi' }, ctx(sandboxId));
+
+    expect(received).toBe('echo hi');
     expect(data?.exitCode).toBe(0);
+    expect(data?.stdout).toBe('canned-out');
+    expect(data?.stderr).toBe('canned-err');
   });
 
-  it("returns exit code 0 for successful commands", async () => {
-    const { data } = await handler({ command: "true" }, ctx(sandboxId));
-    expect(data?.exitCode).toBe(0);
-  });
+  it('propagates non-zero exit codes', async () => {
+    const { sandboxId, handler } = await setup(() => ({
+      exitCode: 1,
+      stdout: '',
+      stderr: 'boom',
+    }));
 
-  it("returns non-zero exit code for failed commands", async () => {
-    const { data } = await handler({ command: "false" }, ctx(sandboxId));
+    const { data } = await handler({ command: 'whatever' }, ctx(sandboxId));
     expect(data?.exitCode).toBe(1);
   });
 
-  it("captures stderr output", async () => {
-    const { data } = await handler(
-      { command: "echo 'error message' >&2" },
-      ctx(sandboxId)
-    );
-    expect(data?.stderr.trim()).toBe("error message");
-    expect(data?.stdout.trim()).toBe("");
-  });
+  it('formats the toolResponse with exit code, stdout and stderr', async () => {
+    const { sandboxId, handler } = await setup(() => ({
+      exitCode: 0,
+      stdout: 'the-output',
+      stderr: '',
+    }));
 
-  it("supports piping between commands", async () => {
-    const { data } = await handler(
-      { command: "echo 'hello world' | tr 'a-z' 'A-Z'" },
-      ctx(sandboxId)
-    );
-    expect(data?.stdout.trim()).toBe("HELLO WORLD");
-  });
-
-  it("supports command chaining with &&", async () => {
-    const { data } = await handler(
-      { command: "echo 'first' && echo 'second'" },
-      ctx(sandboxId)
-    );
-    expect(data?.stdout).toContain("first");
-    expect(data?.stdout).toContain("second");
-  });
-
-  it("returns toolResponse string with formatted output", async () => {
     const { toolResponse } = await handler(
-      { command: "echo 'test'" },
-      ctx(sandboxId)
+      { command: 'echo test' },
+      ctx(sandboxId),
     );
-    expect(toolResponse).toContain("Exit code: 0");
-    expect(toolResponse).toContain("stdout:");
-    expect(toolResponse).toContain("test");
+    expect(toolResponse).toContain('Exit code: 0');
+    expect(toolResponse).toContain('stdout:');
+    expect(toolResponse).toContain('the-output');
   });
 
-  it("returns error when no sandboxId in context", async () => {
+  it('returns error when no sandboxId in context', async () => {
+    const { handler } = await setup();
     const { toolResponse, data } = await handler(
-      { command: "echo hi" },
+      { command: 'echo hi' },
       {
-        threadId: "test-thread",
-        toolCallId: "test-call",
-        toolName: "Bash",
-      }
+        threadId: 'test-thread',
+        toolCallId: 'test-call',
+        toolName: 'Bash',
+      },
     );
-    expect(toolResponse).toContain("No sandbox configured");
+    expect(toolResponse).toContain('No sandbox configured');
     expect(data).toBeNull();
-  });
-
-  it("can read files from the sandbox filesystem", async () => {
-    const { data } = await handler(
-      { command: "cat /home/user/hello.txt" },
-      ctx(sandboxId)
-    );
-    expect(data?.stdout).toBe("world");
   });
 });

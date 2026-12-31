@@ -1,8 +1,9 @@
-import { z } from "zod";
-import type { ToolDefinition } from "../../lib/tool-router";
+import type { ToolDefinition } from '../../lib/tool-router/index.ts';
+
+import { z } from 'zod';
 
 export const globTool = {
-  name: "Glob" as const,
+  name: 'Glob' as const,
   description: `Search for files matching a glob pattern within the available file system.
 
 Usage:
@@ -16,13 +17,12 @@ Examples:
 - "src/**/*.ts" - Find all TypeScript files in src directory
 `,
   schema: z.object({
-    pattern: z.string().describe("Glob pattern to match files against"),
+    pattern: z.string().describe('Glob pattern to match files against'),
     root: z
       .string()
       .optional()
-      .describe("Optional root directory to search from"),
+      .describe('Optional root directory to search from'),
   }),
-  strict: true,
 } satisfies ToolDefinition;
 
 export type GlobArgs = z.infer<typeof globTool.schema>;

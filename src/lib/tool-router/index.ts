@@ -1,41 +1,49 @@
-export { createToolRouter, defineTool, hasNoOtherToolCalls } from "./router";
-export { withAutoAppend } from "./auto-append";
-export { withSandbox } from "./with-sandbox";
-export type { SandboxContext, WithSandboxOptions } from "./with-sandbox";
-export { withBrowser } from "./with-browser";
-export type { BrowserContext, WithBrowserOptions } from "./with-browser";
-
+export {
+  createToolRouter,
+  defineTool,
+  hasNoOtherToolCalls,
+  STOPPED_CALL_REASON,
+} from './router.ts';
 export type {
-  ToolDefinition,
-  ToolWithHandler,
-  ToolMap,
-  ToolNames,
-  RawToolCall,
+  ActivityToolHandler,
+  AppendToolResultFn,
+  InferToolResults,
   ParsedToolCall,
   ParsedToolCallUnion,
-  AppendToolResultFn,
-  ToolHandlerResponse,
-  RouterContext,
-  ToolHandler,
-  ActivityToolHandler,
-  ToolArgs,
-  ToolResult,
-  ToolCallResult,
-  InferToolResults,
-  ToolCallResultUnion,
+  PostToolUseFailureHook,
+  PostToolUseFailureHookContext,
+  PostToolUseFailureHookResult,
+  PostToolUseHook,
+  PostToolUseHookContext,
+  PostToolUseSuccessHook,
+  PostToolUseSuccessHookContext,
+  PostToolUseSuccessHookResult,
+  PreToolUseHook,
+  PreToolUseHookContext,
+  PreToolUseHookResult,
   ProcessToolCallsContext,
   ProcessToolCallsResult,
+  RawToolCall,
+  RefreshFileTreeOption,
   RewindSignal,
-  PreToolUseHookResult,
-  PostToolUseFailureHookResult,
+  RouterContext,
+  ToolArgs,
+  ToolCallOutcome,
+  ToolCallResult,
+  ToolCallResultUnion,
+  ToolDefinition,
+  ToolHandler,
+  ToolHandlerResponse,
   ToolHooks,
-  PreToolUseHookContext,
-  PreToolUseHook,
-  PostToolUseHookContext,
-  PostToolUseHook,
-  PostToolUseFailureHookContext,
-  PostToolUseFailureHook,
+  ToolMap,
+  ToolNames,
+  ToolResult,
+  ToolRouter,
   ToolRouterHooks,
   ToolRouterOptions,
-  ToolRouter,
-} from "./types";
+  ToolWithHandler,
+} from './types.ts';
+export type { BrowserContext, WithBrowserOptions } from './with-browser.ts';
+export { withBrowser } from './with-browser.ts';
+export type { SandboxContext, WithSandboxOptions } from './with-sandbox.ts';
+export { withSandbox } from './with-sandbox.ts';

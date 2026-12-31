@@ -1,7 +1,10 @@
-import type { AgentStateManager, JsonSerializable } from "../../lib/state";
-import type { ToolHandler } from "../../lib/tool-router";
-import type { WorkflowTask } from "../../lib/types";
-import type { TaskUpdateArgs } from "./tool";
+import type {
+  AgentStateManager,
+  JsonSerializable,
+} from '../../lib/state/index.ts';
+import type { ToolHandler } from '../../lib/tool-router/index.ts';
+import type { WorkflowTask } from '../../lib/types.ts';
+import type { TaskUpdateArgs } from './tool.ts';
 
 /**
  * Creates a TaskUpdate handler that modifies task status and dependencies.
@@ -12,7 +15,7 @@ import type { TaskUpdateArgs } from "./tool";
 export function createTaskUpdateHandler<
   TCustom extends JsonSerializable<TCustom>,
 >(
-  stateManager: AgentStateManager<TCustom>
+  stateManager: AgentStateManager<TCustom, unknown>,
 ): ToolHandler<TaskUpdateArgs, WorkflowTask | null> {
   return (args) => {
     const task = stateManager.getTask(args.taskId);

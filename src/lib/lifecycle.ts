@@ -1,6 +1,11 @@
-// ============================================================================
-// Thread lifecycle
-// ============================================================================
+/**
+ * How the execution joins a run group. `group: 'new'` opens one of its own
+ * when the starter is not part of a group, e.g. a plain workflow that starts
+ * an agent: without it the agent joins the starter's Temporal tree.
+ */
+export interface LineageInit {
+  group: 'new';
+}
 
 /**
  * Thread initialization strategy.
@@ -10,30 +15,54 @@
  * - `"fork"` — copy all messages from an existing thread into a new one and
  *   continue there. When the adapter has `onForkPrepareThread` and/or
  *   `onForkTransform` hooks configured, they are applied once to the forked
- *   thread before the session starts.
+ *   thread before the session starts. The optional `forkThreadId` names the
+ *   new thread; without it the session mints one.
  *
  *   The optional `truncateAfterFork.fromMessageId` directs the session to
  *   call `truncateThread` on the freshly forked thread immediately after
- *   the fork, dropping that message and everything after. Used by
+ *   the fork, dropping that message and everything after, and to forget the
+ *   file notices so the next turn tells the files again. Used by
  *   subagents that fork their parent's thread mid-tool-call to strip the
  *   orphan assistant `tool_use` block (the one whose `tool_result` will
  *   never arrive in the child's thread) so the first model call doesn't
  *   reject on an unmatched tool-use/tool-result pair.
  */
 export type ThreadInit =
-  | { mode: "new"; threadId?: string }
-  | { mode: "continue"; threadId: string }
+  | { mode: 'new'; threadId?: string }
+  | { mode: 'continue'; threadId: string }
   | {
-      mode: "fork";
+      mode: 'fork';
       threadId: string;
+      forkThreadId?: string;
       truncateAfterFork?: { fromMessageId: string };
     };
 
-// ============================================================================
-// Sandbox lifecycle
-// ============================================================================
+/**
+ * How a session's thread began, as resolved by `createSession` — the mode the
+ * caller asked for, defaulted to `"new"` when it asked for nothing. Named
+ * separately from {@link ThreadInit} because consumers that only report the
+ * mode (session exit payloads, run bookkeeping) have no use for the ids and
+ * fork options the init carries.
+ */
+export type ThreadMode = ThreadInit['mode'];
 
-import type { SandboxCreateOptions, SandboxSnapshot } from "./sandbox/types";
+export interface OpenedThread {
+  threadId: string;
+  threadMode: ThreadMode;
+  sourceThreadId?: string;
+}
+
+/**
+ * How the host names and records the threads its sessions open. Without one
+ * a session mints short ids and records nothing.
+ */
+export interface ThreadRegistry {
+  newThreadId: () => string;
+  /** Awaited once per session, before its first write to the thread. */
+  onThreadOpen: (thread: OpenedThread) => Promise<void>;
+}
+
+import type { SandboxCreateOptions, SandboxSnapshot } from './sandbox/types.ts';
 
 /**
  * Sandbox initialization strategy.
@@ -53,18 +82,22 @@ import type { SandboxCreateOptions, SandboxSnapshot } from "./sandbox/types";
  *   provider's static defaults.
  * - `"inherit"` — use a sandbox owned by someone else (e.g. a parent agent).
  *   The session will **not** manage its lifecycle on exit.
+ * - `"lazy"` — as `"new"`, but created by the first tool call that needs it
+ *   (see `sandbox` on a tool) rather than with the session. It takes no
+ *   base snapshot.
  */
 export type SandboxInit =
-  | { mode: "new"; ctx?: unknown }
-  | { mode: "continue"; sandboxId: string }
-  | { mode: "fork"; sandboxId: string; options?: SandboxCreateOptions }
+  | { mode: 'new'; ctx?: unknown }
+  | { mode: 'lazy'; ctx?: unknown }
+  | { mode: 'continue'; sandboxId: string }
+  | { mode: 'fork'; sandboxId: string; options?: SandboxCreateOptions }
   | {
-      mode: "from-snapshot";
+      mode: 'from-snapshot';
       snapshot: SandboxSnapshot;
       options?: SandboxCreateOptions;
     }
   | {
-      mode: "inherit";
+      mode: 'inherit';
       sandboxId: string;
     };
 
@@ -78,7 +111,7 @@ export type SandboxInit =
  *   is surfaced on the session result so the caller can reuse it to spawn
  *   future sandboxes.
  */
-export type SandboxShutdown = "destroy" | "pause" | "keep" | "snapshot";
+export type SandboxShutdown = 'destroy' | 'pause' | 'keep' | 'snapshot';
 
 /**
  * Extended shutdown options available to subagent workflows.
@@ -90,13 +123,7 @@ export type SandboxShutdown = "destroy" | "pause" | "keep" | "snapshot";
  *   wait for the parent workflow to signal when to destroy it.
  */
 export type SubagentSandboxShutdown =
-  | SandboxShutdown
-  | "pause-until-parent-close"
-  | "keep-until-parent-close";
-
-// ============================================================================
-// Browser session lifecycle
-// ============================================================================
+  SandboxShutdown | 'pause-until-parent-close' | 'keep-until-parent-close';
 
 /**
  * Browser-session initialization strategy.
@@ -112,9 +139,9 @@ export type SubagentSandboxShutdown =
  *   The session will **not** be torn down on exit.
  */
 export type BrowserInit =
-  | { mode: "new"; ctx?: unknown }
-  | { mode: "continue"; browserSessionId: string }
-  | { mode: "inherit"; browserSessionId: string };
+  | { mode: 'new'; ctx?: unknown }
+  | { mode: 'continue'; browserSessionId: string }
+  | { mode: 'inherit'; browserSessionId: string };
 
 /**
  * What to do with the browser session when the owning session exits.
@@ -122,4 +149,15 @@ export type BrowserInit =
  * - `"destroy"` — stop the browser session entirely (default).
  * - `"keep"` — leave the session running (no-op on exit).
  */
-export type BrowserShutdown = "destroy" | "keep";
+export type BrowserShutdown = 'destroy' | 'keep';
+
+/**
+ * Extended shutdown options available to subagent workflows, mirroring
+ * {@link SubagentSandboxShutdown}.
+ *
+ * - `"keep-until-parent-close"` — leave the browser session running on
+ *   exit; the parent's subagent handler destroys it later (see
+ *   `SubagentBrowserConfig` in `src/lib/subagent/types.ts`).
+ */
+export type SubagentBrowserShutdown =
+  BrowserShutdown | 'keep-until-parent-close';

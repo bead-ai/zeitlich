@@ -16,7 +16,7 @@
  */
 
 // Adapter identity (wire format — matches Temporal activity-name prefix)
-export { ADAPTER_ID, type AdapterId } from "./adapter-id";
+export { ADAPTER_ID, type AdapterId } from './adapter-id.ts';
 
 // Adapter (primary API)
 export {
@@ -25,7 +25,7 @@ export {
   type LangChainAdapterConfig,
   type LangChainThreadOps,
   type LangChainToolResponse,
-} from "./activities";
+} from './activities.ts';
 
 // Thread manager
 export {
@@ -34,14 +34,18 @@ export {
   type LangChainThreadManagerConfig,
   type LangChainContent,
   type LangChainInvocationPayload,
-} from "./thread-manager";
+  type LangChainThreadManagerHooks,
+  type StoredMessage,
+  storedMessageId,
+} from './thread-manager.ts';
 
 // Model invoker (for advanced use — prefer adapter.createModelInvoker)
 export {
   createLangChainModelInvoker,
   invokeLangChainModel,
+  type LangChainChatModel,
   type LangChainModelInvokerConfig,
-} from "./model-invoker";
+} from './model-invoker.ts';
 
 // Hooks / utilities
-export { appendCachePoint } from "./hooks";
+export { appendCachePoint } from './hooks.ts';

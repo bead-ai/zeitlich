@@ -1,5 +1,8 @@
-import type { Sandbox, SandboxCreateOptions } from "../../../lib/sandbox/types";
-import type { DaytonaSandboxFileSystem } from "./filesystem";
+import type {
+  Sandbox,
+  SandboxCreateOptions,
+} from '../../../lib/sandbox/types.ts';
+import type { DaytonaSandboxFileSystem } from './filesystem.ts';
 
 /**
  * A Daytona-backed {@link Sandbox} with its typed filesystem.

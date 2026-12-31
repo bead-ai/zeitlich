@@ -2,7 +2,8 @@ import {
   NotFoundError as E2bNotFoundError,
   Sandbox as E2bSdkSandbox,
   SandboxNotFoundError as E2bSandboxNotFoundError,
-} from "@e2b/code-interpreter";
+} from '@e2b/code-interpreter';
+import { toApplicationFailure } from '../../../errors-temporal/index.ts';
 import type {
   Sandbox,
   SandboxCapabilities,
@@ -12,17 +13,17 @@ import type {
   SandboxSnapshot,
   ExecOptions,
   ExecResult,
-} from "../../../lib/sandbox/types";
+} from '../../../lib/sandbox/types.ts';
 import {
   SandboxNotFoundError,
   SandboxNotSupportedError,
-} from "../../../lib/sandbox/types";
-import { E2bSandboxFileSystem } from "./filesystem";
+} from '../../../lib/sandbox/types.ts';
+import { E2bSandboxFileSystem } from './filesystem.ts';
 import type {
   E2bSandbox,
   E2bSandboxConfig,
   E2bSandboxCreateOptions,
-} from "./types";
+} from './types.ts';
 
 /**
  * True iff `err` is the E2B SDK's "this sandbox doesn't exist (anymore)"
@@ -51,11 +52,17 @@ class E2bSandboxImpl implements Sandbox {
 
   readonly fs: E2bSandboxFileSystem;
 
+  readonly id: string;
+  private sdkSandbox: E2bSdkSandbox;
+
   constructor(
-    readonly id: string,
-    private sdkSandbox: E2bSdkSandbox,
-    workspaceBase = "/home/user"
+    id: string,
+    sdkSandbox: E2bSdkSandbox,
+    workspaceBase = '/home/user',
   ) {
+    this.id = id;
+    this.sdkSandbox = sdkSandbox;
+
     this.fs = new E2bSandboxFileSystem(sdkSandbox, workspaceBase);
   }
 
@@ -87,18 +94,20 @@ class E2bSandboxImpl implements Sandbox {
  * out of this array, so the two surfaces cannot drift.
  */
 export const E2B_CAPS = [
-  "pause",
-  "resume",
-  "snapshot",
-  "restore",
-  "fork",
+  'pause',
+  'resume',
+  'snapshot',
+  'restore',
+  'fork',
 ] as const satisfies readonly SandboxCapability[];
 export type E2bCaps = (typeof E2B_CAPS)[number];
 
-export class E2bSandboxProvider
-  implements SandboxProvider<E2bSandboxCreateOptions, E2bSandbox, E2bCaps>
-{
-  readonly id = "e2b";
+export class E2bSandboxProvider implements SandboxProvider<
+  E2bSandboxCreateOptions,
+  E2bSandbox,
+  E2bCaps
+> {
+  readonly id = 'e2b';
   readonly capabilities: SandboxCapabilities = {
     filesystem: true,
     execution: true,
@@ -111,13 +120,13 @@ export class E2bSandboxProvider
   private readonly defaultTimeoutMs?: number;
   private readonly defaultKeepAliveMs?: number;
   private readonly defaultAllowInternetAccess?: boolean;
-  private readonly defaultNetwork?: E2bSandboxConfig["network"];
-  private readonly defaultMetadata?: E2bSandboxConfig["metadata"];
-  private readonly defaultLifecycle?: E2bSandboxConfig["lifecycle"];
+  private readonly defaultNetwork?: E2bSandboxConfig['network'];
+  private readonly defaultMetadata?: E2bSandboxConfig['metadata'];
+  private readonly defaultLifecycle?: E2bSandboxConfig['lifecycle'];
 
   constructor(config?: E2bSandboxConfig) {
     this.defaultTemplate = config?.template;
-    this.defaultWorkspaceBase = config?.workspaceBase ?? "/home/user";
+    this.defaultWorkspaceBase = config?.workspaceBase ?? '/home/user';
     this.defaultTimeoutMs = config?.timeoutMs;
     this.defaultKeepAliveMs = config?.keepAliveMs;
     this.defaultAllowInternetAccess = config?.allowInternetAccess;
@@ -127,7 +136,7 @@ export class E2bSandboxProvider
   }
 
   async create(
-    options?: E2bSandboxCreateOptions
+    options?: E2bSandboxCreateOptions,
   ): Promise<SandboxCreateResult> {
     const template = options?.template ?? this.defaultTemplate;
     const workspaceBase = this.defaultWorkspaceBase;
@@ -140,14 +149,14 @@ export class E2bSandboxProvider
     const sandbox = new E2bSandboxImpl(
       sdkSandbox.sandboxId,
       sdkSandbox,
-      workspaceBase
+      workspaceBase,
     );
 
     if (options?.initialFiles) {
       await Promise.all(
         Object.entries(options.initialFiles).map(([path, content]) =>
-          sandbox.fs.writeFile(path, content)
-        )
+          sandbox.fs.writeFile(path, content),
+        ),
       );
     }
 
@@ -164,11 +173,11 @@ export class E2bSandboxProvider
       return new E2bSandboxImpl(
         sandboxId,
         sdkSandbox,
-        this.defaultWorkspaceBase
+        this.defaultWorkspaceBase,
       );
     } catch (err) {
       if (isE2bSandboxNotFound(err)) {
-        throw new SandboxNotFoundError(sandboxId);
+        throw toApplicationFailure(new SandboxNotFoundError(sandboxId));
       }
       throw err;
     }
@@ -194,7 +203,7 @@ export class E2bSandboxProvider
 
   async snapshot(
     sandboxId: string,
-    _options?: E2bSandboxCreateOptions
+    _options?: E2bSandboxCreateOptions,
   ): Promise<SandboxSnapshot> {
     const { snapshotId } = await E2bSdkSandbox.createSnapshot(sandboxId);
     return {
@@ -207,12 +216,12 @@ export class E2bSandboxProvider
 
   async restore(
     snapshot: SandboxSnapshot,
-    options?: E2bSandboxCreateOptions
+    options?: E2bSandboxCreateOptions,
   ): Promise<E2bSandbox> {
     const data = snapshot.data as { snapshotId?: string } | null;
     if (!data?.snapshotId) {
-      throw new SandboxNotSupportedError(
-        "restore: snapshot is missing snapshotId"
+      throw toApplicationFailure(
+        new SandboxNotSupportedError('restore: snapshot is missing snapshotId'),
       );
     }
     const sdkOpts = this.buildSdkCreateOpts(options);
@@ -220,7 +229,7 @@ export class E2bSandboxProvider
     return new E2bSandboxImpl(
       sdkSandbox.sandboxId,
       sdkSandbox,
-      this.defaultWorkspaceBase
+      this.defaultWorkspaceBase,
     );
   }
 
@@ -236,7 +245,7 @@ export class E2bSandboxProvider
 
   async fork(
     sandboxId: string,
-    options?: E2bSandboxCreateOptions
+    options?: E2bSandboxCreateOptions,
   ): Promise<E2bSandbox> {
     const { snapshotId } = await E2bSdkSandbox.createSnapshot(sandboxId);
     const sdkOpts = this.buildSdkCreateOpts(options);
@@ -244,7 +253,7 @@ export class E2bSandboxProvider
     return new E2bSandboxImpl(
       sdkSandbox.sandboxId,
       sdkSandbox,
-      this.defaultWorkspaceBase
+      this.defaultWorkspaceBase,
     );
   }
 
@@ -275,9 +284,9 @@ export class E2bSandboxProvider
 }
 
 // Re-exports
-export { E2bSandboxFileSystem } from "./filesystem";
+export { E2bSandboxFileSystem } from './filesystem.ts';
 export type {
   E2bSandbox,
   E2bSandboxConfig,
   E2bSandboxCreateOptions,
-} from "./types";
+} from './types.ts';

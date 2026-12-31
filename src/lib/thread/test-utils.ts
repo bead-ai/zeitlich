@@ -7,8 +7,9 @@
  * picks it up directly.
  */
 
-import type { RedisClientType } from "redis";
-import type { ColdThreadStore, ThreadSnapshot } from "./cold-store";
+import type { ColdThreadStore, ThreadSnapshot } from './cold-store.ts';
+import { RELEASE_THREAD_LOCK_SCRIPT } from './lock.ts';
+import type { ThreadRedis } from './types.ts';
 
 type Value = string | string[];
 
@@ -16,8 +17,9 @@ type Value = string | string[];
 interface FakeSetOptions {
   EX?: number;
   NX?: boolean;
-  expiration?: { type: "EX" | "PX" | "EXAT" | "PXAT"; value: number } | "KEEPTTL";
-  condition?: "NX" | "XX";
+  expiration?:
+    { type: 'EX' | 'PX' | 'EXAT' | 'PXAT'; value: number } | 'KEEPTTL';
+  condition?: 'NX' | 'XX';
 }
 
 /** node-redis accepts a single key or an array (`RedisVariadicArgument`). */
@@ -35,7 +37,7 @@ const toKeys = (keys: Keys): string[] => (Array.isArray(keys) ? keys : [keys]);
  * Behaviour matches Redis closely enough for unit tests; TTLs are stored
  * but never expire automatically.
  */
-export function createFakeRedis(): RedisClientType & {
+export function createFakeRedis(): ThreadRedis & {
   _store: Map<string, Value>;
   _ttls: Map<string, number>;
 } {
@@ -64,25 +66,25 @@ export function createFakeRedis(): RedisClientType & {
     async set(
       key: string,
       value: string,
-      options?: FakeSetOptions
-    ): Promise<"OK" | null> {
+      options?: FakeSetOptions,
+    ): Promise<'OK' | null> {
       // NX guard: when the condition is NX and the key already exists,
       // Redis returns null. We follow the same contract for tests that
       // need it.
-      const nx = options?.NX === true || options?.condition === "NX";
+      const nx = options?.NX === true || options?.condition === 'NX';
       if (nx && store.has(key)) {
         return null;
       }
       store.set(key, String(value));
       const ttl =
         options?.EX ??
-        (options?.expiration && options.expiration !== "KEEPTTL"
+        (options?.expiration && options.expiration !== 'KEEPTTL'
           ? options.expiration.value
           : undefined);
-      if (typeof ttl === "number") {
+      if (typeof ttl === 'number') {
         ttls.set(key, ttl);
       }
-      return "OK";
+      return 'OK';
     },
     async del(keys: Keys): Promise<number> {
       let removed = 0;
@@ -117,34 +119,75 @@ export function createFakeRedis(): RedisClientType & {
       const list = store.get(key) as string[];
       return list.length;
     },
-    async lTrim(key: string, start: number, end: number): Promise<"OK"> {
-      if (!store.has(key)) return "OK";
+    async lTrim(key: string, start: number, end: number): Promise<'OK'> {
+      if (!store.has(key)) return 'OK';
       const list = store.get(key) as string[];
       const last = end === -1 ? list.length - 1 : end;
       store.set(key, list.slice(start, last + 1));
-      return "OK";
+      return 'OK';
     },
     async eval(
-      _script: string,
-      options: { keys?: string[]; arguments?: string[] }
-    ): Promise<number> {
-      // Mirrors APPEND_IDEMPOTENT_SCRIPT in src/lib/thread/manager.ts.
+      script: string,
+      options: { keys?: string[]; arguments?: string[] },
+    ): Promise<number | [string, string[]]> {
       const keys = options.keys ?? [];
       const argv = options.arguments ?? [];
-      const dedupKey = keys[0];
-      const listKey = keys[1];
-      const ttl = Number(argv[0]);
-      const messages = argv.slice(1);
-      if (dedupKey === undefined || listKey === undefined) {
-        throw new Error("eval stub: missing keys");
+      if (script === RELEASE_THREAD_LOCK_SCRIPT) {
+        const [lockKey] = keys;
+        if (lockKey === undefined || store.get(lockKey) !== argv[0]) return 0;
+        store.delete(lockKey);
+        ttls.delete(lockKey);
+        return 1;
       }
-      if (store.has(dedupKey)) return 0;
-      const list = ensureList(listKey);
-      list.push(...messages);
+      // The analysis write-back's compare-and-set of the thread state.
+      if (script.includes('KEEPTTL')) {
+        const [stateKey, metaKey] = keys;
+        if (stateKey === undefined || metaKey === undefined) {
+          throw new Error('eval stub: missing state or meta key');
+        }
+        if (!store.has(metaKey)) return -1;
+        if ((store.get(stateKey) ?? null) !== argv[0]) return 0;
+        store.set(stateKey, argv[1] ?? '');
+        return 1;
+      }
+      // Mirrors APPEND_IDEMPOTENT_SCRIPT in src/lib/thread/manager.ts.
+      const listKey = keys[0];
+      const ttl = Number(argv[0]);
+      if (listKey === undefined) throw new Error('eval stub: missing list key');
+      if (script.includes('LSET')) {
+        const dedupKey = keys[1];
+        const message = argv[1];
+        if (dedupKey === undefined || message === undefined) {
+          throw new Error('eval stub: missing message or dedup key');
+        }
+        const list = ensureList(listKey);
+        const index = list.indexOf(argv[2] ?? '');
+        if (index >= 0) list[index] = message;
+        else if (argv[2] !== '')
+          throw new Error('Thread changed during message overwrite');
+        else if (!store.has(dedupKey)) list.push(message);
+        store.set(dedupKey, '1');
+        ttls.set(dedupKey, ttl);
+        ttls.set(listKey, ttl);
+        return 1;
+      }
+      const discardMarker = keys[keys.length - 1];
+      if (discardMarker !== undefined && store.has(discardMarker)) return 0;
+      let appended = 0;
+      for (let i = 1; i < argv.length; i++) {
+        const marker = keys[i];
+        const message = argv[i];
+        if (!marker || message === undefined)
+          throw new Error('eval stub: missing append arguments');
+        if (!store.has(marker)) {
+          ensureList(listKey).push(message);
+          appended++;
+        }
+        store.set(marker, '1');
+        ttls.set(marker, ttl);
+      }
       ttls.set(listKey, ttl);
-      store.set(dedupKey, "1");
-      ttls.set(dedupKey, ttl);
-      return 1;
+      return appended;
     },
     // Chainable `multi()` stub. Defers each command to the underlying
     // sync fake methods on `.execAsPipeline()`, so TTL tracking and store
@@ -156,8 +199,8 @@ export function createFakeRedis(): RedisClientType & {
         set: (
           key: string,
           value: string,
-          options?: FakeSetOptions
-        ) => Promise<"OK" | null>;
+          options?: FakeSetOptions,
+        ) => Promise<'OK' | null>;
         del: (keys: Keys) => Promise<number>;
         rPush: (key: string, element: Keys) => Promise<number>;
         expire: (key: string, ttl: number) => Promise<number>;
@@ -203,7 +246,7 @@ export function createFakeRedis(): RedisClientType & {
     },
     _store: store,
     _ttls: ttls,
-  } as unknown as RedisClientType & {
+  } as unknown as ThreadRedis & {
     _store: Map<string, Value>;
     _ttls: Map<string, number>;
   };
@@ -228,13 +271,13 @@ interface FakeMulti {
  */
 export function makeMultiError(
   replies: unknown[],
-  errorIndexes: number[]
+  errorIndexes: number[],
 ): Error & { replies: unknown[]; errorIndexes: number[] } {
   return Object.assign(
     new Error(
-      `${errorIndexes.length} commands failed, see .replies and .errorIndexes for more information`
+      `${errorIndexes.length} commands failed, see .replies and .errorIndexes for more information`,
     ),
-    { replies, errorIndexes }
+    { replies, errorIndexes },
   );
 }
 
@@ -262,7 +305,7 @@ export function createMemoryColdStore(): ColdThreadStore & {
       // through JSON).
       snapshots.set(
         compositeKey(threadKey, threadId),
-        JSON.parse(JSON.stringify(snapshot)) as ThreadSnapshot
+        JSON.parse(JSON.stringify(snapshot)) as ThreadSnapshot,
       );
     },
     async delete(threadKey: string, threadId: string) {

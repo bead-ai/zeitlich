@@ -15,8 +15,9 @@
  * adapter) flips them from "expected" to "unexpected" and breaks the
  * type check.
  */
-import { describe, expect, it } from "vitest";
-import { SandboxManager } from "./manager";
+
+import { InMemorySandboxProvider } from '../../testing/in-memory-sandbox.ts';
+import { SandboxManager } from './manager.ts';
 import type {
   Sandbox,
   SandboxCapabilities,
@@ -26,110 +27,139 @@ import type {
   SandboxOps,
   SandboxProvider,
   SandboxSnapshot,
-} from "./types";
-import { InMemorySandboxProvider } from "../../test-utils/in-memory-sandbox";
-import { DaytonaSandboxProvider } from "../../adapters/sandbox/daytona/index";
-import type { E2bSandboxProvider } from "../../adapters/sandbox/e2b/index";
+} from './types.ts';
+
+import { describe, expect, it } from 'vitest';
+
+// ---------------------------------------------------------------------------
+// Synthetic minimal-capability (`TCaps = never`) provider/ops fixture —
+// exercises the "narrow adapter" contract that a real never-cap adapter
+// (base create/get/destroy lifecycle only, no pause/snapshot/fork/resume)
+// would need to satisfy, without depending on one.
+// ---------------------------------------------------------------------------
+
+class MinCapSandboxProvider implements SandboxProvider<
+  SandboxCreateOptions,
+  Sandbox,
+  never
+> {
+  readonly id = 'minCap';
+  readonly capabilities: SandboxCapabilities = {
+    filesystem: true,
+    execution: true,
+    persistence: false,
+  };
+  readonly supportedCapabilities: ReadonlySet<never> = new Set();
+
+  async create(_options?: SandboxCreateOptions): Promise<SandboxCreateResult> {
+    throw new Error('not used in type-level fixture');
+  }
+  async get(_id: string): Promise<Sandbox> {
+    throw new Error('not used in type-level fixture');
+  }
+  async destroy(_id: string): Promise<void> {
+    /* not used */
+  }
+}
+
+declare const proxyMinCapSandboxOps: (
+  scope?: string,
+) => SandboxOps<SandboxCreateOptions, unknown, never>;
 
 // ---------------------------------------------------------------------------
 // Positive: wide-cap providers expose the gated lifecycle methods
 // ---------------------------------------------------------------------------
 
 function _wideProviderCallsCompile(p: InMemorySandboxProvider): void {
-  void p.pause("id");
-  void p.resume("id");
-  void p.snapshot("id");
+  void p.pause('id');
+  void p.resume('id');
+  void p.snapshot('id');
   void p.deleteSnapshot({} as SandboxSnapshot);
   void p.restore({} as SandboxSnapshot);
-  void p.fork("id");
-}
-
-function _e2bProviderCallsCompile(p: E2bSandboxProvider): void {
-  void p.pause("id");
-  void p.snapshot("id");
-  void p.fork("id");
+  void p.fork('id');
 }
 
 function _wideOpsCallsCompile(ops: SandboxOps): void {
   void ops.createSandbox();
-  void ops.destroySandbox("id");
-  void ops.pauseSandbox("id");
-  void ops.resumeSandbox("id");
-  void ops.snapshotSandbox("id");
+  void ops.destroySandbox('id');
+  void ops.pauseSandbox('id');
+  void ops.resumeSandbox('id');
+  void ops.snapshotSandbox('id');
   void ops.deleteSandboxSnapshot({} as SandboxSnapshot);
   void ops.restoreSandbox({} as SandboxSnapshot);
-  void ops.forkSandbox("id");
+  void ops.forkSandbox('id');
 }
 
 // ---------------------------------------------------------------------------
 // Negative: narrowed (`TCaps = never`) adapters drop the gated methods
 // ---------------------------------------------------------------------------
 
-function _daytonaCallsRejected(p: DaytonaSandboxProvider): void {
+function _minCapCallsRejected(p: MinCapSandboxProvider): void {
   void p.create();
-  void p.get("id");
-  void p.destroy("id");
-  // @ts-expect-error daytona declares `TCaps = never`, so `pause` is gone
-  void p.pause("id");
-  // @ts-expect-error daytona declares `TCaps = never`, so `resume` is gone
-  void p.resume("id");
-  // @ts-expect-error daytona declares `TCaps = never`, so `snapshot` is gone
-  void p.snapshot("id");
-  // @ts-expect-error daytona declares `TCaps = never`, so `restore` is gone
+  void p.get('id');
+  void p.destroy('id');
+  // @ts-expect-error minCap declares `TCaps = never`, so `pause` is gone
+  void p.pause('id');
+  // @ts-expect-error minCap declares `TCaps = never`, so `resume` is gone
+  void p.resume('id');
+  // @ts-expect-error minCap declares `TCaps = never`, so `snapshot` is gone
+  void p.snapshot('id');
+  // @ts-expect-error minCap declares `TCaps = never`, so `restore` is gone
   void p.restore({} as SandboxSnapshot);
-  // @ts-expect-error daytona declares `TCaps = never`, so `fork` is gone
-  void p.fork("id");
-  // @ts-expect-error daytona declares `TCaps = never`, so `deleteSnapshot` is gone
+  // @ts-expect-error minCap declares `TCaps = never`, so `fork` is gone
+  void p.fork('id');
+  // @ts-expect-error minCap declares `TCaps = never`, so `deleteSnapshot` is gone
   void p.deleteSnapshot({} as SandboxSnapshot);
 }
 
 function _narrowOpsRejected(
-  daytonaOps: SandboxOps<{ id?: string }, unknown, never>
+  minCapOps: SandboxOps<{ id?: string }, unknown, never>,
 ): void {
-  void daytonaOps.createSandbox();
-  void daytonaOps.destroySandbox("id");
+  void minCapOps.createSandbox();
+  void minCapOps.destroySandbox('id');
   // @ts-expect-error narrowed ops drop the gated method entirely
-  void daytonaOps.pauseSandbox("id");
+  void minCapOps.pauseSandbox('id');
   // @ts-expect-error narrowed ops drop the gated method entirely
-  void daytonaOps.snapshotSandbox("id");
+  void minCapOps.snapshotSandbox('id');
   // @ts-expect-error narrowed ops drop the gated method entirely
-  void daytonaOps.forkSandbox("id");
+  void minCapOps.forkSandbox('id');
   // @ts-expect-error narrowed ops drop the gated method entirely
-  void daytonaOps.restoreSandbox({} as SandboxSnapshot);
+  void minCapOps.restoreSandbox({} as SandboxSnapshot);
 }
 
 // ---------------------------------------------------------------------------
 // Synthetic partial-cap fixture (`TCaps = "pause" | "resume"`)
 //
-// Mirrors the shape of the bedrock-runtime adapter (which lives on a
-// separate branch) so the contract for partial-cap providers is pinned
-// here and stays stable across the bedrock-runtime rebase.
+// Mirrors the shape of a microVM adapter (pause and
+// resume only) so the contract for partial-cap providers is pinned here.
 // ---------------------------------------------------------------------------
 
 const PAUSABLE_CAPS = [
-  "pause",
-  "resume",
+  'pause',
+  'resume',
 ] as const satisfies readonly SandboxCapability[];
 type PausableCaps = (typeof PAUSABLE_CAPS)[number];
 
-class FakePausableProvider
-  implements SandboxProvider<SandboxCreateOptions, Sandbox, PausableCaps>
-{
-  readonly id = "fakePausable";
+class FakePausableProvider implements SandboxProvider<
+  SandboxCreateOptions,
+  Sandbox,
+  PausableCaps
+> {
+  readonly id = 'fakePausable';
   readonly capabilities: SandboxCapabilities = {
     filesystem: false,
     execution: false,
     persistence: false,
   };
   readonly supportedCapabilities: ReadonlySet<PausableCaps> = new Set(
-    PAUSABLE_CAPS
+    PAUSABLE_CAPS,
   );
 
   async create(_options?: SandboxCreateOptions): Promise<SandboxCreateResult> {
-    throw new Error("not used in type-level fixture");
+    throw new Error('not used in type-level fixture');
   }
   async get(_id: string): Promise<Sandbox> {
-    throw new Error("not used in type-level fixture");
+    throw new Error('not used in type-level fixture');
   }
   async destroy(_id: string): Promise<void> {
     /* not used */
@@ -143,33 +173,33 @@ class FakePausableProvider
 }
 
 function _partialCapPositiveCalls(p: FakePausableProvider): void {
-  void p.pause("id");
-  void p.pause("id", 60);
-  void p.resume("id");
+  void p.pause('id');
+  void p.pause('id', 60);
+  void p.resume('id');
   void p.create();
-  void p.destroy("id");
+  void p.destroy('id');
 }
 
 function _partialCapNegativeCalls(p: FakePausableProvider): void {
   // @ts-expect-error TCaps = "pause" | "resume" omits "snapshot"
-  void p.snapshot("id");
+  void p.snapshot('id');
   // @ts-expect-error TCaps = "pause" | "resume" omits "deleteSnapshot"
   void p.deleteSnapshot({} as SandboxSnapshot);
   // @ts-expect-error TCaps = "pause" | "resume" omits "restore"
   void p.restore({} as SandboxSnapshot);
   // @ts-expect-error TCaps = "pause" | "resume" omits "fork"
-  void p.fork("id");
+  void p.fork('id');
 }
 
 function _partialCapOpsGating(
-  ops: SandboxOps<SandboxCreateOptions, unknown, PausableCaps>
+  ops: SandboxOps<SandboxCreateOptions, unknown, PausableCaps>,
 ): void {
-  void ops.pauseSandbox("id");
-  void ops.resumeSandbox("id");
+  void ops.pauseSandbox('id');
+  void ops.resumeSandbox('id');
   // @ts-expect-error TCaps = "pause" | "resume" omits "snapshot"
-  void ops.snapshotSandbox("id");
+  void ops.snapshotSandbox('id');
   // @ts-expect-error TCaps = "pause" | "resume" omits "fork"
-  void ops.forkSandbox("id");
+  void ops.forkSandbox('id');
 }
 
 // ---------------------------------------------------------------------------
@@ -184,7 +214,7 @@ function _partialCapOpsGating(
 
 function _runtimeSetCannotExceedTCaps(): void {
   // @ts-expect-error a never-cap provider cannot ship a non-empty set
-  const _badSet: ReadonlySet<never> = new Set<SandboxCapability>(["pause"]);
+  const _badSet: ReadonlySet<never> = new Set<SandboxCapability>(['pause']);
   // The well-typed empty case still works:
   const _goodSet: ReadonlySet<never> = new Set();
   void _badSet;
@@ -195,28 +225,25 @@ function _runtimeSetCannotExceedTCaps(): void {
 // Runtime introspection: supportedCapabilities matches the type-level set
 // ---------------------------------------------------------------------------
 
-describe("SandboxCapability fixture — type ↔ runtime alignment", () => {
-  it("InMemorySandboxProvider exposes the full capability set at runtime", () => {
+describe('SandboxCapability fixture — type ↔ runtime alignment', () => {
+  it('InMemorySandboxProvider exposes the full capability set at runtime', () => {
     const inMem = new InMemorySandboxProvider();
     expect([...inMem.supportedCapabilities].sort()).toEqual(
-      ["fork", "pause", "restore", "resume", "snapshot"].sort()
+      ['fork', 'pause', 'restore', 'resume', 'snapshot'].sort(),
     );
     expect(inMem.supportedCapabilities.size).toBe(5);
   });
 
-  it("DaytonaSandboxProvider's runtime supportedCapabilities is empty", () => {
-    const daytona = new DaytonaSandboxProvider({
-      apiKey: "test",
-      apiUrl: "https://example.invalid",
-    });
-    expect(daytona.supportedCapabilities.size).toBe(0);
-    expect([...daytona.supportedCapabilities]).toEqual([]);
+  it("MinCapSandboxProvider's runtime supportedCapabilities is empty", () => {
+    const minCap = new MinCapSandboxProvider();
+    expect(minCap.supportedCapabilities.size).toBe(0);
+    expect([...minCap.supportedCapabilities]).toEqual([]);
   });
 
   it("partial-cap provider's runtime set matches its declared TCaps", () => {
     const partial = new FakePausableProvider();
     expect([...partial.supportedCapabilities].sort()).toEqual(
-      ["pause", "resume"].sort()
+      ['pause', 'resume'].sort(),
     );
     expect(partial.supportedCapabilities.size).toBe(2);
   });
@@ -232,10 +259,12 @@ describe("SandboxCapability fixture — type ↔ runtime alignment", () => {
 // construction time for both shapes; this fixture pins that contract.
 // ---------------------------------------------------------------------------
 
-class _DriftedProvider
-  implements SandboxProvider<SandboxCreateOptions, Sandbox, never>
-{
-  readonly id = "drifted";
+class _DriftedProvider implements SandboxProvider<
+  SandboxCreateOptions,
+  Sandbox,
+  never
+> {
+  readonly id = 'drifted';
   readonly capabilities: SandboxCapabilities = {
     filesystem: false,
     execution: false,
@@ -245,20 +274,22 @@ class _DriftedProvider
   // `unknown` because the type-level constraint already forbids this
   // shape — exactly the scenario the runtime guard is meant to catch.
   readonly supportedCapabilities: ReadonlySet<never> = new Set<unknown>([
-    "pause",
+    'pause',
   ]) as unknown as ReadonlySet<never>;
 
   async create(): Promise<SandboxCreateResult> {
-    throw new Error("not used");
+    throw new Error('not used');
   }
   async get(): Promise<Sandbox> {
-    throw new Error("not used");
+    throw new Error('not used');
   }
-  async destroy(): Promise<void> {}
+  async destroy(): Promise<void> {
+    throw new Error('not used');
+  }
 }
 
 class _ImplWithoutDeclProvider {
-  readonly id = "impl-without-decl";
+  readonly id = 'impl-without-decl';
   readonly capabilities: SandboxCapabilities = {
     filesystem: false,
     execution: false,
@@ -269,19 +300,23 @@ class _ImplWithoutDeclProvider {
   readonly supportedCapabilities: ReadonlySet<SandboxCapability> = new Set();
 
   async create(): Promise<SandboxCreateResult> {
-    throw new Error("not used");
+    throw new Error('not used');
   }
   async get(): Promise<Sandbox> {
-    throw new Error("not used");
+    throw new Error('not used');
   }
-  async destroy(): Promise<void> {}
-  async pause(_id: string): Promise<void> {}
+  async destroy(): Promise<void> {
+    throw new Error('not used');
+  }
+  async pause(_id: string): Promise<void> {
+    throw new Error('not used');
+  }
 }
 
 // ---------------------------------------------------------------------------
 // SubagentSandboxConfig.proxy × continuation × adapter matrix
 //
-// `SubagentContinuationCaps` encodes the caps the chosen continuation
+// `SubagentRequiredCaps` encodes the caps the chosen continuation
 // **strategy** needs anywhere in the codebase (parent shutdown handler
 // AND child session lifecycle), pinning the contract on the proxy
 // field — which is structurally identical to the child's adapter type
@@ -300,10 +335,8 @@ class _ImplWithoutDeclProvider {
 // the type check immediately.
 // ---------------------------------------------------------------------------
 
-import type { SubagentSandboxConfig } from "../subagent/types";
-import { proxyDaytonaSandboxOps } from "../../adapters/sandbox/daytona/proxy";
-import { proxyE2bSandboxOps } from "../../adapters/sandbox/e2b/proxy";
-import { proxyInMemorySandboxOps } from "../../test-utils/in-memory-sandbox-proxy";
+import { proxyInMemorySandboxOps } from '../../testing/in-memory-sandbox-proxy.ts';
+import type { SubagentSandboxConfig } from '../subagent/types.ts';
 
 // Helper that pins the matrix cell type to `SubagentSandboxConfig` so
 // `@ts-expect-error` directives consistently land on the call line. The
@@ -326,57 +359,52 @@ function _subagentMatrix(): void {
   // shutdown omitted → auto-injected pause/pause-until-parent-close.
   // @ts-expect-error pauseSandbox/resumeSandbox missing — auto-injection on continue requires "pause" (and "resume" via pause-until-parent-close)
   subagentCfg({
-    source: "own",
-    continuation: "continue",
-    proxy: proxyDaytonaSandboxOps,
+    source: 'own',
+    continuation: 'continue',
+    proxy: proxyMinCapSandboxOps,
   });
   subagentCfg({
-    source: "own",
-    continuation: "continue",
-    proxy: proxyE2bSandboxOps,
-  });
-  subagentCfg({
-    source: "own",
-    continuation: "continue",
+    source: 'own',
+    continuation: 'continue',
     proxy: proxyInMemorySandboxOps,
   });
 
   // shutdown: "keep" → alreadySurvives, no auto-inject. All compile.
   subagentCfg({
-    source: "own",
-    continuation: "continue",
-    shutdown: "keep",
-    proxy: proxyDaytonaSandboxOps,
+    source: 'own',
+    continuation: 'continue',
+    shutdown: 'keep',
+    proxy: proxyMinCapSandboxOps,
   });
   subagentCfg({
-    source: "own",
-    continuation: "continue",
-    shutdown: "keep",
-    proxy: proxyE2bSandboxOps,
+    source: 'own',
+    continuation: 'continue',
+    shutdown: 'keep',
+    proxy: proxyInMemorySandboxOps,
   });
 
   // shutdown: "pause" → propagates → "pause" cap.
   subagentCfg({
-    source: "own",
-    continuation: "continue",
-    shutdown: "pause",
+    source: 'own',
+    continuation: 'continue',
+    shutdown: 'pause',
     // @ts-expect-error pauseSandbox missing — shutdown: "pause" requires "pause"
-    proxy: proxyDaytonaSandboxOps,
+    proxy: proxyMinCapSandboxOps,
   });
   subagentCfg({
-    source: "own",
-    continuation: "continue",
-    shutdown: "pause",
-    proxy: proxyE2bSandboxOps,
+    source: 'own',
+    continuation: 'continue',
+    shutdown: 'pause',
+    proxy: proxyInMemorySandboxOps,
   });
 
   // shutdown: "destroy" → NOT alreadySurvives, auto-injection applies.
   subagentCfg({
-    source: "own",
-    continuation: "continue",
-    shutdown: "destroy",
+    source: 'own',
+    continuation: 'continue',
+    shutdown: 'destroy',
     // @ts-expect-error pauseSandbox missing — shutdown: "destroy" on continue still triggers pause auto-injection
-    proxy: proxyDaytonaSandboxOps,
+    proxy: proxyMinCapSandboxOps,
   });
 
   // ===============================================================
@@ -385,22 +413,16 @@ function _subagentMatrix(): void {
 
   // not mustSurvive, no auto-inject, needs "fork" only.
   subagentCfg({
-    source: "own",
-    continuation: "fork",
-    init: "per-call",
+    source: 'own',
+    continuation: 'fork',
+    init: 'per-call',
     // @ts-expect-error forkSandbox missing — continuation: "fork" requires "fork"
-    proxy: proxyDaytonaSandboxOps,
+    proxy: proxyMinCapSandboxOps,
   });
   subagentCfg({
-    source: "own",
-    continuation: "fork",
-    init: "per-call",
-    proxy: proxyE2bSandboxOps,
-  });
-  subagentCfg({
-    source: "own",
-    continuation: "fork",
-    init: "per-call",
+    source: 'own',
+    continuation: 'fork',
+    init: 'per-call',
     proxy: proxyInMemorySandboxOps,
   });
 
@@ -409,17 +431,17 @@ function _subagentMatrix(): void {
   // ===============================================================
 
   subagentCfg({
-    source: "own",
-    continuation: "fork",
-    init: "once",
+    source: 'own',
+    continuation: 'fork',
+    init: 'once',
     // @ts-expect-error forkSandbox AND pauseSandbox missing — fork+once auto-injects pause and needs "fork"
-    proxy: proxyDaytonaSandboxOps,
+    proxy: proxyMinCapSandboxOps,
   });
   subagentCfg({
-    source: "own",
-    continuation: "fork",
-    init: "once",
-    proxy: proxyE2bSandboxOps,
+    source: 'own',
+    continuation: 'fork',
+    init: 'once',
+    proxy: proxyInMemorySandboxOps,
   });
 
   // ===============================================================
@@ -427,20 +449,15 @@ function _subagentMatrix(): void {
   // ===============================================================
 
   subagentCfg({
-    source: "own",
-    continuation: "snapshot",
-    proxy: proxyE2bSandboxOps,
-  });
-  subagentCfg({
-    source: "own",
-    continuation: "snapshot",
+    source: 'own',
+    continuation: 'snapshot',
     proxy: proxyInMemorySandboxOps,
   });
   subagentCfg({
-    source: "own",
-    continuation: "snapshot",
+    source: 'own',
+    continuation: 'snapshot',
     // @ts-expect-error snapshotSandbox / restoreSandbox / deleteSandboxSnapshot missing
-    proxy: proxyDaytonaSandboxOps,
+    proxy: proxyMinCapSandboxOps,
   });
 
   // ===============================================================
@@ -450,20 +467,20 @@ function _subagentMatrix(): void {
   // No exit-shutdown caps fire regardless of the shutdown value.
 
   subagentCfg({
-    source: "inherit",
-    continuation: "continue",
-    proxy: proxyDaytonaSandboxOps,
+    source: 'inherit',
+    continuation: 'continue',
+    proxy: proxyMinCapSandboxOps,
   });
   subagentCfg({
-    source: "inherit",
-    continuation: "continue",
-    shutdown: "pause",
-    proxy: proxyDaytonaSandboxOps,
+    source: 'inherit',
+    continuation: 'continue',
+    shutdown: 'pause',
+    proxy: proxyMinCapSandboxOps,
   });
   subagentCfg({
-    source: "inherit",
-    continuation: "continue",
-    proxy: proxyE2bSandboxOps,
+    source: 'inherit',
+    continuation: 'continue',
+    proxy: proxyInMemorySandboxOps,
   });
 
   // ===============================================================
@@ -471,23 +488,23 @@ function _subagentMatrix(): void {
   // ===============================================================
 
   subagentCfg({
-    source: "inherit",
-    continuation: "fork",
-    proxy: proxyE2bSandboxOps,
+    source: 'inherit',
+    continuation: 'fork',
+    proxy: proxyInMemorySandboxOps,
   });
   subagentCfg({
-    source: "inherit",
-    continuation: "fork",
+    source: 'inherit',
+    continuation: 'fork',
     // @ts-expect-error forkSandbox missing — inherit+fork still requires "fork"
-    proxy: proxyDaytonaSandboxOps,
+    proxy: proxyMinCapSandboxOps,
   });
 
   // inherit + snapshot is structurally invalid (continuation domain).
   subagentCfg({
-    source: "inherit",
+    source: 'inherit',
     // @ts-expect-error inherit + snapshot is invalid by design
-    continuation: "snapshot",
-    proxy: proxyE2bSandboxOps,
+    continuation: 'snapshot',
+    proxy: proxyInMemorySandboxOps,
   });
 }
 void _subagentMatrix;
@@ -501,16 +518,16 @@ void _subagentMatrix;
 // function is never called, keeping these checks pure type-level.
 
 declare const proxySnapshotOnly: (
-  scope: string
-) => SandboxOps<SandboxCreateOptions, unknown, "snapshot">;
+  scope: string,
+) => SandboxOps<SandboxCreateOptions, unknown, 'snapshot'>;
 declare const proxyForkOnly: (
-  scope: string
-) => SandboxOps<SandboxCreateOptions, unknown, "fork">;
+  scope: string,
+) => SandboxOps<SandboxCreateOptions, unknown, 'fork'>;
 
 function _syntheticAdapterMatrix(): void {
   const _ownSnapshotSnapshotOnly: SubagentSandboxConfig = {
-    source: "own",
-    continuation: "snapshot",
+    source: 'own',
+    continuation: 'snapshot',
     // @ts-expect-error snapshot continuation needs `restore` too — proxy is missing restoreSandbox
     proxy: proxySnapshotOnly,
   };
@@ -519,8 +536,8 @@ function _syntheticAdapterMatrix(): void {
   // (no snapshot/restore needed). Pins (B) — the strategy's required cap
   // set is the *minimum* the adapter must expose.
   const _ownForkForkOnly: SubagentSandboxConfig = {
-    source: "own",
-    continuation: "fork",
+    source: 'own',
+    continuation: 'fork',
     proxy: proxyForkOnly,
   };
 
@@ -555,9 +572,10 @@ import type {
   SessionConfig,
   SessionRequiredCaps,
   ThreadOps,
-} from "../session/types";
-import type { ToolMap } from "../tool-router/types";
-import type { ActivityInterfaceFor } from "@temporalio/workflow";
+} from '../session/types.ts';
+import type { ToolMap } from '../tool-router/types.ts';
+
+import type { ActivityInterfaceFor } from '@temporalio/workflow';
 
 declare const fakeThreadOps: ActivityInterfaceFor<ThreadOps<string>>;
 declare const fakeTools: ToolMap;
@@ -566,135 +584,135 @@ function _sessionMatrix(): void {
   // Common config slot — all the non-sandbox required fields.
   type Base = Omit<
     SessionConfig<ToolMap, unknown, string>,
-    "sandboxOps" | "sandbox" | "sandboxShutdown"
+    'sandboxOps' | 'sandbox' | 'sandboxShutdown'
   >;
   const base: Base = {
-    agentName: "a",
+    agentName: 'a',
     runAgent: async () => ({ message: null, rawToolCalls: [] }),
     threadOps: fakeThreadOps,
     tools: fakeTools,
-    buildContextMessage: () => "",
+    buildContextMessage: () => '',
   };
 
-  // --- mode: "new" + shutdown: "destroy" requires no caps. Daytona OK. -----
-  const _newDestroyDaytona: SessionConfig<
+  // --- mode: "new" + shutdown: "destroy" requires no caps. MinCap OK. -----
+  const _newDestroyMinCap: SessionConfig<
     ToolMap,
     unknown,
     string,
-    { mode: "new" },
-    "destroy"
+    { mode: 'new' },
+    'destroy'
   > = {
     ...base,
-    sandbox: { mode: "new" },
-    sandboxShutdown: "destroy",
-    sandboxOps: proxyDaytonaSandboxOps("scope"),
+    sandbox: { mode: 'new' },
+    sandboxShutdown: 'destroy',
+    sandboxOps: proxyMinCapSandboxOps('scope'),
   };
 
-  // --- mode: "fork" requires "fork" cap → daytona rejected. ----------------
-  const _forkDaytona: SessionConfig<
+  // --- mode: "fork" requires "fork" cap → minCap rejected. ----------------
+  const _forkMinCap: SessionConfig<
     ToolMap,
     unknown,
     string,
-    { mode: "fork"; sandboxId: string },
-    "destroy"
+    { mode: 'fork'; sandboxId: string },
+    'destroy'
   > = {
     ...base,
-    sandbox: { mode: "fork", sandboxId: "x" },
-    sandboxShutdown: "destroy",
-    // @ts-expect-error mode: "fork" requires "fork" cap; daytona's proxy doesn't expose forkSandbox
-    sandboxOps: proxyDaytonaSandboxOps("scope"),
+    sandbox: { mode: 'fork', sandboxId: 'x' },
+    sandboxShutdown: 'destroy',
+    // @ts-expect-error mode: "fork" requires "fork" cap; minCap's proxy doesn't expose forkSandbox
+    sandboxOps: proxyMinCapSandboxOps('scope'),
   };
-  // e2b satisfies "fork".
-  const _forkE2b: SessionConfig<
+  // A wide-cap adapter satisfies "fork".
+  const _forkWideCap: SessionConfig<
     ToolMap,
     unknown,
     string,
-    { mode: "fork"; sandboxId: string },
-    "destroy"
+    { mode: 'fork'; sandboxId: string },
+    'destroy'
   > = {
     ...base,
-    sandbox: { mode: "fork", sandboxId: "x" },
-    sandboxShutdown: "destroy",
-    sandboxOps: proxyE2bSandboxOps("scope"),
+    sandbox: { mode: 'fork', sandboxId: 'x' },
+    sandboxShutdown: 'destroy',
+    sandboxOps: proxyInMemorySandboxOps('scope'),
   };
 
-  // --- mode: "from-snapshot" requires "restore". Daytona rejected. ---------
-  const _fromSnapshotDaytona: SessionConfig<
+  // --- mode: "from-snapshot" requires "restore". MinCap rejected. ---------
+  const _fromSnapshotMinCap: SessionConfig<
     ToolMap,
     unknown,
     string,
-    { mode: "from-snapshot"; snapshot: SandboxSnapshot },
-    "destroy"
+    { mode: 'from-snapshot'; snapshot: SandboxSnapshot },
+    'destroy'
   > = {
     ...base,
     sandbox: {
-      mode: "from-snapshot",
+      mode: 'from-snapshot',
       snapshot: {} as SandboxSnapshot,
     },
-    sandboxShutdown: "destroy",
-    // @ts-expect-error mode: "from-snapshot" requires "restore"; daytona doesn't have restoreSandbox
-    sandboxOps: proxyDaytonaSandboxOps("scope"),
+    sandboxShutdown: 'destroy',
+    // @ts-expect-error mode: "from-snapshot" requires "restore"; minCap doesn't have restoreSandbox
+    sandboxOps: proxyMinCapSandboxOps('scope'),
   };
 
-  // --- shutdown: "snapshot" requires "snapshot" cap. Daytona rejected. -----
-  const _snapshotShutdownDaytona: SessionConfig<
+  // --- shutdown: "snapshot" requires "snapshot" cap. MinCap rejected. -----
+  const _snapshotShutdownMinCap: SessionConfig<
     ToolMap,
     unknown,
     string,
-    { mode: "new" },
-    "snapshot"
+    { mode: 'new' },
+    'snapshot'
   > = {
     ...base,
-    sandbox: { mode: "new" },
-    sandboxShutdown: "snapshot",
-    // @ts-expect-error shutdown: "snapshot" requires "snapshot" cap; daytona doesn't have snapshotSandbox
-    sandboxOps: proxyDaytonaSandboxOps("scope"),
+    sandbox: { mode: 'new' },
+    sandboxShutdown: 'snapshot',
+    // @ts-expect-error shutdown: "snapshot" requires "snapshot" cap; minCap doesn't have snapshotSandbox
+    sandboxOps: proxyMinCapSandboxOps('scope'),
   };
 
-  // --- shutdown: "pause" requires "pause" cap. Daytona rejected. -----------
-  const _pauseShutdownDaytona: SessionConfig<
+  // --- shutdown: "pause" requires "pause" cap. MinCap rejected. -----------
+  const _pauseShutdownMinCap: SessionConfig<
     ToolMap,
     unknown,
     string,
-    { mode: "new" },
-    "pause"
+    { mode: 'new' },
+    'pause'
   > = {
     ...base,
-    sandbox: { mode: "new" },
-    sandboxShutdown: "pause",
-    // @ts-expect-error shutdown: "pause" requires "pause" cap; daytona doesn't have pauseSandbox
-    sandboxOps: proxyDaytonaSandboxOps("scope"),
+    sandbox: { mode: 'new' },
+    sandboxShutdown: 'pause',
+    // @ts-expect-error shutdown: "pause" requires "pause" cap; minCap doesn't have pauseSandbox
+    sandboxOps: proxyMinCapSandboxOps('scope'),
   };
 
   // --- mode: "continue" + shutdown: "pause-until-parent-close" requires
-  // "resume" + "pause" caps. Daytona rejected. ------------------------------
-  const _continueResumeDaytona: SessionConfig<
+  // "resume" + "pause" caps. MinCap rejected. ------------------------------
+  const _continueResumeMinCap: SessionConfig<
     ToolMap,
     unknown,
     string,
-    { mode: "continue"; sandboxId: string },
-    "pause-until-parent-close"
+    { mode: 'continue'; sandboxId: string },
+    'pause-until-parent-close'
   > = {
     ...base,
-    sandbox: { mode: "continue", sandboxId: "x" },
-    sandboxShutdown: "pause-until-parent-close",
+    sandbox: { mode: 'continue', sandboxId: 'x' },
+    sandboxShutdown: 'pause-until-parent-close',
     // @ts-expect-error continue + pause-until-parent-close requires "resume" + "pause"
-    sandboxOps: proxyDaytonaSandboxOps("scope"),
+    sandboxOps: proxyMinCapSandboxOps('scope'),
   };
 
   // --- mode: "continue" + shutdown: "destroy" needs no gated cap.
-  // Daytona accepted. -------------------------------------------------------
-  const _continueDestroyDaytona: SessionConfig<
+  // MinCap accepted. -------------------------------------------------------
+  const _continueDestroyMinCap: SessionConfig<
     ToolMap,
     unknown,
     string,
-    { mode: "continue"; sandboxId: string },
-    "destroy"
+    { mode: 'continue'; sandboxId: string },
+    'destroy'
   > = {
     ...base,
-    sandbox: { mode: "continue", sandboxId: "x" },
-    sandboxShutdown: "destroy",
-    sandboxOps: proxyDaytonaSandboxOps("scope"),
+    sandbox: { mode: 'continue', sandboxId: 'x' },
+    sandboxShutdown: 'destroy',
+    sandboxOps: proxyMinCapSandboxOps('scope'),
   };
 
   // --- Annotated alias `SessionConfig<ToolMap>` (no literal pin on
@@ -702,33 +720,33 @@ function _sessionMatrix(): void {
   // may fill `sandbox` / `sandboxShutdown` with any variant later, so
   // `SessionRequiredCaps` resolves to the wide cap union and a narrow
   // adapter cannot satisfy it. To get narrow caps from an annotated
-  // alias, pin the generics (see `_aliasPinnedDaytona` below). The
+  // alias, pin the generics (see `_aliasPinnedMinCap` below). The
   // runtime-default-narrow path is reached at the `createSession()`
   // call site (where `TInit` infers from the literal argument).
-  const _defaultE2b: SessionConfig<ToolMap, unknown, string> = {
+  const _defaultWideCap: SessionConfig<ToolMap, unknown, string> = {
     ...base,
-    sandboxOps: proxyE2bSandboxOps("scope"),
+    sandboxOps: proxyInMemorySandboxOps('scope'),
   };
-  const _defaultDaytona: SessionConfig<ToolMap, unknown, string> = {
+  const _defaultMinCap: SessionConfig<ToolMap, unknown, string> = {
     ...base,
-    // @ts-expect-error broad alias requires wide caps; daytona is narrow. Pin generics to get narrow caps.
-    sandboxOps: proxyDaytonaSandboxOps("scope"),
+    // @ts-expect-error broad alias requires wide caps; minCap is narrow. Pin generics to get narrow caps.
+    sandboxOps: proxyMinCapSandboxOps('scope'),
   };
   // --- Annotated alias with pinned generics is the documented path
   // for narrow caps when type-annotating a reusable config. With
   // `{ mode: "new" }` + `"destroy"` pinned, no gated cap is required
-  // and Daytona is accepted. ------------------------------------------------
-  const _aliasPinnedDaytona: SessionConfig<
+  // and MinCap is accepted. ------------------------------------------------
+  const _aliasPinnedMinCap: SessionConfig<
     ToolMap,
     unknown,
     string,
-    { mode: "new" },
-    "destroy"
+    { mode: 'new' },
+    'destroy'
   > = {
     ...base,
-    sandbox: { mode: "new" },
-    sandboxShutdown: "destroy",
-    sandboxOps: proxyDaytonaSandboxOps("scope"),
+    sandbox: { mode: 'new' },
+    sandboxShutdown: 'destroy',
+    sandboxOps: proxyMinCapSandboxOps('scope'),
   };
 
   // --- Annotated alias with `sandbox: { mode: "new" }` literal must
@@ -738,52 +756,83 @@ function _sessionMatrix(): void {
   // caller to spell out the 4th and 5th generic arguments. ----------------
   const _aliasWithLiteralSandbox: SessionConfig<ToolMap, unknown, string> = {
     ...base,
-    sandbox: { mode: "new" },
+    sandbox: { mode: 'new' },
   };
 
   // --- Specifying `sandbox: { mode: "fork" }` only (no shutdown) tightens
   // to "fork" and rejects narrow adapters precisely. ----------------------
-  const _forkOnlyDaytona: SessionConfig<
+  const _forkOnlyMinCap: SessionConfig<
     ToolMap,
     unknown,
     string,
-    { mode: "fork"; sandboxId: string }
+    { mode: 'fork'; sandboxId: string }
   > = {
     ...base,
-    sandbox: { mode: "fork", sandboxId: "x" },
-    // @ts-expect-error mode: "fork" requires "fork" cap; daytona is missing forkSandbox
-    sandboxOps: proxyDaytonaSandboxOps("scope"),
+    sandbox: { mode: 'fork', sandboxId: 'x' },
+    // @ts-expect-error mode: "fork" requires "fork" cap; minCap is missing forkSandbox
+    sandboxOps: proxyMinCapSandboxOps('scope'),
   };
 
   // --- Specifying only `sandboxShutdown: "pause"` (no sandbox) tightens
   // to "pause" and rejects narrow adapters. -------------------------------
-  const _pauseOnlyDaytona: SessionConfig<
+  const _pauseOnlyMinCap: SessionConfig<
     ToolMap,
     unknown,
     string,
     undefined,
-    "pause"
+    'pause'
   > = {
     ...base,
-    sandboxShutdown: "pause",
-    // @ts-expect-error shutdown: "pause" requires "pause" cap; daytona is missing pauseSandbox
-    sandboxOps: proxyDaytonaSandboxOps("scope"),
+    sandboxShutdown: 'pause',
+    // @ts-expect-error shutdown: "pause" requires "pause" cap; minCap is missing pauseSandbox
+    sandboxOps: proxyMinCapSandboxOps('scope'),
   };
 
   void [
-    _newDestroyDaytona,
-    _forkDaytona,
-    _forkE2b,
-    _fromSnapshotDaytona,
-    _snapshotShutdownDaytona,
-    _pauseShutdownDaytona,
-    _continueResumeDaytona,
-    _continueDestroyDaytona,
-    _defaultDaytona,
-    _defaultE2b,
-    _forkOnlyDaytona,
-    _pauseOnlyDaytona,
+    _newDestroyMinCap,
+    _forkMinCap,
+    _forkWideCap,
+    _fromSnapshotMinCap,
+    _snapshotShutdownMinCap,
+    _pauseShutdownMinCap,
+    _continueResumeMinCap,
+    _continueDestroyMinCap,
+    _defaultMinCap,
+    _defaultWideCap,
+    _forkOnlyMinCap,
+    _pauseOnlyMinCap,
   ];
+}
+
+// A session whose sandbox may start lazily can end without one, so its result
+// makes a caller check `sandboxId`; one that names no lazy mode keeps it set.
+declare const createSessionOf: typeof import('../session/session.ts').createSession;
+declare const lazyConfig: SessionConfig<
+  ToolMap,
+  unknown,
+  string,
+  { mode: 'lazy' } | { mode: 'continue'; sandboxId: string },
+  'keep'
+> & { sandboxOps: SandboxOps };
+declare const newConfig: SessionConfig<
+  ToolMap,
+  unknown,
+  string,
+  { mode: 'new' },
+  'destroy'
+> & { sandboxOps: SandboxOps };
+
+async function _lazySessionResult(): Promise<void> {
+  type RunOf<S extends { runSession: (...args: never[]) => unknown }> = Awaited<
+    ReturnType<S['runSession']>
+  >;
+  const _lazy = await createSessionOf(lazyConfig);
+  const _fresh = await createSessionOf(newConfig);
+  const lazyRun = null as unknown as RunOf<typeof _lazy>;
+  const freshRun = null as unknown as RunOf<typeof _fresh>;
+  // @ts-expect-error a lazy session may end without a sandbox
+  const _lazyId: string = lazyRun.sandboxId;
+  const _freshId: string = freshRun.sandboxId;
 }
 void _sessionMatrix;
 
@@ -797,34 +846,32 @@ type _Eq<A, B> =
     : false;
 
 const _capsCheck: {
-  newDestroy: _Eq<SessionRequiredCaps<{ mode: "new" }, "destroy">, never>;
+  newDestroy: _Eq<SessionRequiredCaps<{ mode: 'new' }, 'destroy'>, never>;
   fork: _Eq<
-    SessionRequiredCaps<{ mode: "fork"; sandboxId: string }, "destroy">,
-    "fork"
+    SessionRequiredCaps<{ mode: 'fork'; sandboxId: string }, 'destroy'>,
+    'fork'
   >;
   fromSnapshot: _Eq<
     SessionRequiredCaps<
-      { mode: "from-snapshot"; snapshot: SandboxSnapshot },
-      "destroy"
+      { mode: 'from-snapshot'; snapshot: SandboxSnapshot },
+      'destroy'
     >,
-    "restore"
+    'restore'
   >;
   snapshotShutdown: _Eq<
-    SessionRequiredCaps<{ mode: "new" }, "snapshot">,
-    "snapshot"
+    SessionRequiredCaps<{ mode: 'new' }, 'snapshot'>,
+    'snapshot'
   >;
-  pauseShutdown: _Eq<SessionRequiredCaps<{ mode: "new" }, "pause">, "pause">;
+  pauseShutdown: _Eq<SessionRequiredCaps<{ mode: 'new' }, 'pause'>, 'pause'>;
   continueResume: _Eq<
     SessionRequiredCaps<
-      { mode: "continue"; sandboxId: string },
-      "pause-until-parent-close"
+      { mode: 'continue'; sandboxId: string },
+      'pause-until-parent-close'
     >,
-    "resume" | "pause"
+    'resume' | 'pause'
   >;
   // No literals pinned → defaults to the runtime's `{mode:"new"} +
-  // "destroy"`, which invokes no gated methods (Bug 2: previously
-  // resolved to the wide cap union, over-rejecting narrow adapters
-  // even on the runtime-safe default path).
+  // "destroy"`, which invokes no gated methods.
   defaultOmittedSafe: _Eq<SessionRequiredCaps, never>;
 } = {
   newDestroy: true,
@@ -837,23 +884,23 @@ const _capsCheck: {
 };
 void _capsCheck;
 
-describe("SandboxManager runtime cap consistency check", () => {
-  it("rejects a provider that lists a capability it does not implement", () => {
+describe('SandboxManager runtime cap consistency check', () => {
+  it('rejects a provider that lists a capability it does not implement', () => {
     expect(() => new SandboxManager(new _DriftedProvider())).toThrow(
-      /lists "pause" in supportedCapabilities but does not implement pause/
+      /lists "pause" in supportedCapabilities but does not implement pause/,
     );
   });
 
-  it("rejects a provider that implements a method without listing the cap", () => {
+  it('rejects a provider that implements a method without listing the cap', () => {
     expect(
       () =>
         new SandboxManager(
           new _ImplWithoutDeclProvider() as unknown as ConstructorParameters<
             typeof SandboxManager
-          >[0]
-        )
+          >[0],
+        ),
     ).toThrow(
-      /implements pause\(\) but does not list "pause" in supportedCapabilities/
+      /implements pause\(\) but does not list "pause" in supportedCapabilities/,
     );
   });
 });

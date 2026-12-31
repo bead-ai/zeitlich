@@ -1,7 +1,7 @@
-import type { ActivityToolHandler } from "../../lib/tool-router";
-import type { SandboxContext } from "../../lib/tool-router/with-sandbox";
-import type { BashArgs } from "./tool";
-import type { ExecResult } from "../../lib/sandbox/types";
+import type { ExecResult } from '../../lib/sandbox/types.ts';
+import type { ActivityToolHandler } from '../../lib/tool-router/index.ts';
+import type { SandboxContext } from '../../lib/tool-router/with-sandbox.ts';
+import type { BashArgs } from './tool.ts';
 
 /**
  * Bash tool handler — executes shell commands inside a {@link Sandbox}.
@@ -21,7 +21,7 @@ export const bashHandler: ActivityToolHandler<
       data: result,
     };
   } catch (error) {
-    const err = error instanceof Error ? error : new Error("Unknown error");
+    const err = error instanceof Error ? error : new Error('Unknown error');
     return {
       toolResponse: `Error executing bash command: ${err.message}`,
       data: null,

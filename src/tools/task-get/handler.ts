@@ -1,7 +1,10 @@
-import type { AgentStateManager, JsonSerializable } from "../../lib/state";
-import type { ToolHandler } from "../../lib/tool-router";
-import type { WorkflowTask } from "../../lib/types";
-import type { TaskGetArgs } from "./tool";
+import type {
+  AgentStateManager,
+  JsonSerializable,
+} from '../../lib/state/index.ts';
+import type { ToolHandler } from '../../lib/tool-router/index.ts';
+import type { WorkflowTask } from '../../lib/types.ts';
+import type { TaskGetArgs } from './tool.ts';
 
 /**
  * Creates a TaskGet handler that retrieves a task by ID.
@@ -10,7 +13,7 @@ import type { TaskGetArgs } from "./tool";
  * @returns A ToolHandler for TaskGet tool calls
  */
 export function createTaskGetHandler<TCustom extends JsonSerializable<TCustom>>(
-  stateManager: AgentStateManager<TCustom>
+  stateManager: AgentStateManager<TCustom, unknown>,
 ): ToolHandler<TaskGetArgs, WorkflowTask | null> {
   return (args) => {
     const task = stateManager.getTask(args.taskId) ?? null;

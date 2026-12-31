@@ -8,20 +8,21 @@
  * tiered thread manager in `tiered.ts` is the only consumer.
  */
 
-import type { RedisClientType } from "redis";
-import type { PersistedThreadState } from "../state/types";
-import type { ThreadSnapshot } from "./cold-store";
+import type { PersistedThreadState } from '../state/types.ts';
+import type { ThreadSnapshot } from './cold-store.ts';
 import {
-  THREAD_TTL_SECONDS,
-  getThreadDedupKey,
   getThreadListKey,
+  getThreadMessageDedupKey,
   getThreadMetaKey,
   getThreadStateKey,
-} from "./keys";
+  LEGACY_META_MARKER,
+  THREAD_TTL_SECONDS,
+} from './keys.ts';
+import type { ThreadRedis } from './types.ts';
 
 /** Inputs shared by every snapshot operation. */
 interface SnapshotCommon {
-  redis: RedisClientType;
+  redis: ThreadRedis;
   threadKey: string;
   threadId: string;
 }
@@ -44,11 +45,12 @@ export interface EncodeSnapshotConfig extends SnapshotCommon {
  * is absent) — callers should treat that as "nothing to flush".
  */
 export async function encodeSnapshot(
-  config: EncodeSnapshotConfig
+  config: EncodeSnapshotConfig,
 ): Promise<ThreadSnapshot | null> {
   const { redis, threadKey, threadId, idOf } = config;
   const metaKey = getThreadMetaKey(threadKey, threadId);
-  if ((await redis.exists(metaKey)) === 0) {
+  const marker = await redis.get(metaKey);
+  if (marker == null) {
     return null;
   }
   const listKey = getThreadListKey(threadKey, threadId);
@@ -58,7 +60,13 @@ export async function encodeSnapshot(
   const state =
     stateRaw == null ? null : (JSON.parse(stateRaw) as PersistedThreadState);
   const dedupIds = idOf ? messages.map(idOf) : [];
-  return { v: 1, messages, state, dedupIds };
+  return {
+    v: 1,
+    messages,
+    state,
+    dedupIds,
+    ...(marker !== LEGACY_META_MARKER && { adapter: marker }),
+  };
 }
 
 /** Configuration for {@link applySnapshot}. */
@@ -78,7 +86,7 @@ export interface ApplySnapshotConfig extends SnapshotCommon {
  * cleanly.
  */
 export async function applySnapshot(
-  config: ApplySnapshotConfig
+  config: ApplySnapshotConfig,
 ): Promise<void> {
   const {
     redis,
@@ -115,7 +123,9 @@ export async function applySnapshot(
     pipeline.set(stateKey, JSON.stringify(snapshot.state), { EX: ttlSeconds });
   }
   for (const id of snapshot.dedupIds) {
-    pipeline.set(getThreadDedupKey(threadId, id), "1", { EX: ttlSeconds });
+    pipeline.set(getThreadMessageDedupKey(threadId, id), '1', {
+      EX: ttlSeconds,
+    });
   }
   try {
     await pipeline.execAsPipeline();
@@ -130,12 +140,16 @@ export async function applySnapshot(
       .del([
         listKey,
         stateKey,
-        ...snapshot.dedupIds.map((id) => getThreadDedupKey(threadId, id)),
+        ...snapshot.dedupIds.map((id) =>
+          getThreadMessageDedupKey(threadId, id),
+        ),
       ])
       .catch(() => undefined);
     throw firstPipelineError(err);
   }
-  await redis.set(metaKey, "1", { EX: ttlSeconds });
+  await redis.set(metaKey, snapshot.adapter ?? LEGACY_META_MARKER, {
+    EX: ttlSeconds,
+  });
 }
 
 /**
@@ -148,12 +162,12 @@ export async function applySnapshot(
 function firstPipelineError(err: unknown): unknown {
   if (
     err != null &&
-    typeof err === "object" &&
-    "replies" in err &&
-    Array.isArray((err as { replies: unknown }).replies)
+    typeof err === 'object' &&
+    'replies' in err &&
+    Array.isArray(err.replies)
   ) {
     const firstErr = (err as { replies: unknown[] }).replies.find(
-      (r): r is Error => r instanceof Error
+      (r): r is Error => r instanceof Error,
     );
     if (firstErr) return firstErr;
   }
@@ -171,15 +185,13 @@ export interface ClearHotTierConfig extends SnapshotCommon {
  * threadId)`. Used by the tiered manager's `flush({ deleteHot: true })`
  * to drop hot-tier memory after a successful archive write.
  */
-export async function clearHotTier(
-  config: ClearHotTierConfig
-): Promise<void> {
+export async function clearHotTier(config: ClearHotTierConfig): Promise<void> {
   const { redis, threadKey, threadId, dedupIds = [] } = config;
   const keys = [
     getThreadListKey(threadKey, threadId),
     getThreadMetaKey(threadKey, threadId),
     getThreadStateKey(threadKey, threadId),
-    ...dedupIds.map((id) => getThreadDedupKey(threadId, id)),
+    ...dedupIds.map((id) => getThreadMessageDedupKey(threadId, id)),
   ];
   await redis.del(keys);
 }
