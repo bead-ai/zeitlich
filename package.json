@@ -325,7 +325,7 @@
     "url": "git+https://github.com/bead-ai/zeitlich.git"
   },
   "engines": {
-    "node": ">=20.3.0"
+    "node": ">=22.0.0"
   },
   "devDependencies": {
     "@anthropic-ai/bedrock-sdk": "^1.4.2",

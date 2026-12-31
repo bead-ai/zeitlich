@@ -6,7 +6,7 @@ Thanks for your interest in contributing! This guide will help you get started.
 
 ### Prerequisites
 
-- Node.js >= 20.3
+- Node.js >= 22.18
 - Temporal server (`temporal server start-dev`)
 - Redis
 
