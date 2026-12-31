@@ -291,7 +291,7 @@ Everything zeitlich shares with your code is a peer dependency. Beside those abo
 
 The version ranges are in `peerDependencies`. All `@temporalio/*` packages have to resolve to one version: zeitlich's API surfaces their types, and two copies are two different types.
 
-Running it needs Node.js 20.3 or later, a Temporal server (local dev: `temporal server start-dev`) and Redis.
+Running it needs Node.js 22 or later, a Temporal server (local dev: `temporal server start-dev`) and Redis.
 
 ## Entry points
 

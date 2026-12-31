@@ -6,7 +6,7 @@ Thanks for your interest in contributing! This guide will help you get started.
 
 ### Prerequisites
 
-- Node.js >= 20.3
+- Node.js >= 22.18
 - Temporal server (`temporal server start-dev`)
 - Redis
 
@@ -34,6 +34,8 @@ npm run test:integration # Agents on a Temporal test server
 The unit tests need neither Redis nor Temporal. The integration tests start a Temporal test server themselves, downloading the Temporal CLI on the first run; set `TEMPORAL_CLI_PATH` to use one you have.
 
 A pre-commit hook runs `lint` and `typecheck` automatically via Husky.
+
+Two TypeScript versions are installed. `tsc` is TypeScript 7, from `@typescript/native`. The `typescript` package is an alias for TypeScript 6, whose compiler API ESLint and tsup still need.
 
 ## Project Structure
 
