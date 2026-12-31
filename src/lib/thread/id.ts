@@ -1,6 +1,6 @@
-import { uuid4 } from "@temporalio/workflow";
+import { uuid4 } from '@temporalio/workflow';
 
-const BASE62 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+const BASE62 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 
 /**
  * Generate a compact, workflow-deterministic identifier.
@@ -14,10 +14,10 @@ const BASE62 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
  * @param length - Number of base-62 characters (default 12, ~71 bits of entropy)
  */
 export function getShortId(length = 12): string {
-  const hex = uuid4().replace(/-/g, "");
-  let result = "";
+  const hex = uuid4().replace(/-/g, '');
+  let result = '';
   for (let i = 0; i < length; i++) {
-    const byte = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+    const byte = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
     result += BASE62[byte % BASE62.length];
   }
   return result;

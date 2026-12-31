@@ -17,7 +17,7 @@
 import type {
   ManagedResource,
   ResourceCreateOptions,
-} from "../resource/types";
+} from '../resource/types.ts';
 
 /**
  * Connection details for driving a remote browser over the Chrome DevTools
@@ -70,7 +70,7 @@ export interface BrowserSessionCreateResult {
 /**
  * Provider-side browser-session lifecycle contract. Minimal-cap: only base
  * `create`/`get`/`destroy`. `supportedCapabilities` is always empty for now,
- * kept for symmetry with {@link import("../resource/types").ResourceCapability}
+ * kept for symmetry with {@link import("../resource/types.ts").ResourceCapability}
  * and the manager's runtime consistency check.
  */
 export interface BrowserSessionProvider<
@@ -102,9 +102,19 @@ export interface BrowserSessionOps<
 > {
   createBrowser(
     options?: TOptions,
-    ctx?: TCtx
+    ctx?: TCtx,
   ): Promise<{ browserSessionId: string } | null>;
   destroyBrowser(browserSessionId: string): Promise<void>;
+  /**
+   * Returns whether the browser session still exists on the provider side.
+   * Needed for long-lived (`init: "once-per-key"`) sessions: a session can
+   * survive far longer than a single subagent call, and the provider (or
+   * its underlying cloud service) may reclaim it in the meantime — e.g. an
+   * idle timeout or an operator-triggered stop. Callers that reuse a stored
+   * `browserSessionId` (`browser: { mode: "continue" }`) should check this
+   * first and fall back to creating a fresh session when it returns false.
+   */
+  isBrowserAlive(browserSessionId: string): Promise<boolean>;
 }
 
 /**
@@ -121,11 +131,10 @@ export type PrefixedBrowserSessionOps<
   TOptions extends BrowserCreateOptions = BrowserCreateOptions,
   TCtx = unknown,
 > = {
-  [K in keyof BrowserSessionOps<
-    TOptions,
-    TCtx
-  > as `${TPrefix}${Capitalize<K & string>}`]: BrowserSessionOps<
-    TOptions,
-    TCtx
-  >[K];
+  [
+    K in keyof BrowserSessionOps<
+      TOptions,
+      TCtx
+    > as `${TPrefix}${Capitalize<K & string>}`
+  ]: BrowserSessionOps<TOptions, TCtx>[K];
 };

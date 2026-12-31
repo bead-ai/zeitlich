@@ -1,14 +1,15 @@
-import type { BrowserSession } from "../browser/types";
-import { ResourceNotFoundError } from "../resource/types";
-import type { JsonValue } from "../state/types";
-import type { ActivityToolHandler, RouterContext } from "./types";
+import { decodeFailure } from '../../errors-temporal/index.ts';
+
+import type { BrowserSession } from '../browser/types.ts';
+import type { JsonValue } from '../state/types.ts';
+import type { ActivityToolHandler, RouterContext } from './types.ts';
 
 /**
  * Options for {@link withBrowser}.
  */
 export interface WithBrowserOptions {
   /**
-   * If `true`, a {@link ResourceNotFoundError} thrown by
+   * If `true`, a `ResourceNotFoundError` thrown by
    * `manager.getBrowserSession` is translated into a structured tool-handler
    * response (instead of propagating). This lets the agent return a graceful
    * error to the model rather than crashing the workflow when the backing
@@ -27,8 +28,9 @@ export interface WithBrowserOptions {
 /**
  * Extended router context with a resolved {@link BrowserSession} instance.
  */
-export interface BrowserContext<TSession extends BrowserSession = BrowserSession>
-  extends RouterContext {
+export interface BrowserContext<
+  TSession extends BrowserSession = BrowserSession,
+> extends RouterContext {
   browserSession: TSession;
   browserSessionId: string;
 }
@@ -42,7 +44,7 @@ export interface BrowserContext<TSession extends BrowserSession = BrowserSession
  * response and `data: null`, so the inner handler never runs without a valid
  * session.
  *
- * @param manager - Any object with a `getBrowserSession` method (e.g. {@link import("../browser/manager").BrowserSessionManager})
+ * @param manager - Any object with a `getBrowserSession` method (e.g. {@link import("../browser/manager.ts").BrowserSessionManager})
  * @param handler - The inner handler that expects a browser context
  *
  * @example
@@ -59,6 +61,18 @@ export interface BrowserContext<TSession extends BrowserSession = BrowserSession
  * const handler = withBrowser(manager, navigateHandler);
  * ```
  */
+/**
+ * The failure travels as data across the Temporal boundary, so the tag is read
+ * from the decoded outcome rather than matched with `instanceof`.
+ */
+function isResourceNotFound(err: unknown): boolean {
+  const decoded = decodeFailure(err);
+  return (
+    decoded.tag === 'Application' &&
+    decoded.failure.tag === 'resource.not_found'
+  );
+}
+
 export function withBrowser<
   TArgs,
   TResult,
@@ -72,7 +86,7 @@ export function withBrowser<
     BrowserContext<TSession>,
     TToolResponse
   >,
-  options?: WithBrowserOptions
+  options?: WithBrowserOptions,
 ): ActivityToolHandler<
   TArgs,
   TResult | null,
@@ -91,7 +105,7 @@ export function withBrowser<
     try {
       session = await manager.getBrowserSession(context.browserSessionId);
     } catch (err) {
-      if (translateSessionNotFound && err instanceof ResourceNotFoundError) {
+      if (translateSessionNotFound && isResourceNotFound(err)) {
         return {
           toolResponse:
             options?.sessionNotFoundToolResponse ??

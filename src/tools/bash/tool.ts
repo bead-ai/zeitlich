@@ -1,5 +1,6 @@
-import z from "zod";
-import type { ToolDefinition } from "../../lib/tool-router";
+import type { ToolDefinition } from '../../lib/tool-router/index.ts';
+
+import { z } from 'zod';
 
 export const createBashToolDescription = ({
   fileTree,
@@ -16,7 +17,7 @@ Current file tree:
 ${fileTree}`;
 
 export const bashTool = {
-  name: "Bash" as const,
+  name: 'Bash' as const,
   description: `Execute shell commands in a sandboxed bash environment.
 
 Use this tool to:
@@ -28,10 +29,9 @@ Use this tool to:
     command: z
       .string()
       .describe(
-        "The bash command to execute. Can include pipes (|), redirects (>, >>), logical operators (&&, ||), and shell features like command substitution $(...)."
+        'The bash command to execute. Can include pipes (|), redirects (>, >>), logical operators (&&, ||), and shell features like command substitution $(...).',
       ),
   }),
-  strict: true,
 } satisfies ToolDefinition;
 
 export type BashArgs = z.infer<typeof bashTool.schema>;

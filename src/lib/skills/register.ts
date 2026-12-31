@@ -1,7 +1,7 @@
-import type { ToolMap } from "../tool-router/types";
-import type { Skill, SkillMetadata } from "./types";
-import { createReadSkillTool } from "./tool";
-import { createReadSkillHandler } from "./handler";
+import type { ToolMap } from '../tool-router/types.ts';
+import { createReadSkillHandler } from './handler.ts';
+import { createReadSkillTool } from './tool.ts';
+import type { Skill, SkillMetadata } from './types.ts';
 
 /**
  * Validates that all skill names are unique. Throws immediately if duplicates
@@ -11,7 +11,7 @@ function validateSkillNames(skills: SkillMetadata[]): void {
   const names = skills.map((s) => s.name);
   const dupes = names.filter((n, i) => names.indexOf(n) !== i);
   if (dupes.length > 0) {
-    throw new Error(`Duplicate skill names: ${[...new Set(dupes)].join(", ")}`);
+    throw new Error(`Duplicate skill names: ${[...new Set(dupes)].join(', ')}`);
   }
 }
 
@@ -21,7 +21,7 @@ function validateSkillNames(skills: SkillMetadata[]): void {
  * Returns null if no skills are provided.
  */
 export function buildSkillRegistration(
-  skills: Skill[]
+  skills: Skill[],
 ): ToolMap[string] | null {
   if (skills.length === 0) return null;
 

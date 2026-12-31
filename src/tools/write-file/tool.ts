@@ -1,8 +1,9 @@
-import { z } from "zod";
-import type { ToolDefinition } from "../../lib/tool-router";
+import type { ToolDefinition } from '../../lib/tool-router/index.ts';
+
+import { z } from 'zod';
 
 export const writeFileTool = {
-  name: "FileWrite" as const,
+  name: 'FileWrite' as const,
   description: `Create or overwrite a file with new content.
 
 Usage:
@@ -15,10 +16,9 @@ IMPORTANT:
 - Path must be relative to the root of the file system (e.g., "docs/readme.md", not "/docs/readme.md")
 `,
   schema: z.object({
-    file_path: z.string().describe("The path to the file to write"),
-    content: z.string().describe("The content to write to the file"),
+    file_path: z.string().describe('The path to the file to write'),
+    content: z.string().describe('The content to write to the file'),
   }),
-  strict: true,
 } satisfies ToolDefinition;
 
 export type FileWriteArgs = z.infer<typeof writeFileTool.schema>;

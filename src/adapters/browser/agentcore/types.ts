@@ -1,8 +1,11 @@
-import type { AwsCredentialIdentity, Provider } from "@aws-sdk/types";
-import type { BrowserCreateOptions, BrowserSession } from "../../../lib/browser/types";
+import type { AwsCredentialIdentity, Provider } from '@aws-sdk/types';
+import type {
+  BrowserCreateOptions,
+  BrowserSession,
+} from '../../../lib/browser/types.ts';
 
 /**
- * Static configuration for {@link import("./index").AgentCoreBrowserProvider}.
+ * Static configuration for {@link import("./index.ts").AgentCoreBrowserProvider}.
  */
 export interface AgentCoreBrowserConfig {
   /** AWS region hosting the AgentCore browser (e.g. `"us-west-2"`). */

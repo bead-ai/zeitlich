@@ -1,6 +1,6 @@
-import type { Skill } from "./types";
-import type { ToolHandlerResponse } from "../tool-router";
-import type { ReadSkillArgs } from "./tool";
+import type { ToolHandlerResponse } from '../tool-router/index.ts';
+import type { ReadSkillArgs } from './tool.ts';
+import type { Skill } from './types.ts';
 
 /**
  * Formats the skill activation response with structured wrapping.
@@ -18,7 +18,7 @@ function formatSkillResponse(skill: Skill): string {
   if (skill.location) {
     parts.push(`\nSkill directory: ${skill.location}`);
     parts.push(
-      "Relative paths in this skill resolve against the skill directory above."
+      'Relative paths in this skill resolve against the skill directory above.',
     );
   }
 
@@ -26,17 +26,17 @@ function formatSkillResponse(skill: Skill): string {
     ? Object.keys(skill.resourceContents)
     : [];
   if (resources.length > 0) {
-    parts.push("");
-    parts.push("<skill_resources>");
+    parts.push('');
+    parts.push('<skill_resources>');
     for (const r of resources) {
       parts.push(`  <file>${r}</file>`);
     }
-    parts.push("</skill_resources>");
+    parts.push('</skill_resources>');
   }
 
-  parts.push("</skill_content>");
+  parts.push('</skill_content>');
 
-  return parts.join("\n");
+  return parts.join('\n');
 }
 
 /**
@@ -49,7 +49,7 @@ function formatSkillResponse(skill: Skill): string {
  * individually via its file-read tool.
  */
 export function createReadSkillHandler(
-  skills: Skill[]
+  skills: Skill[],
 ): (args: ReadSkillArgs) => ToolHandlerResponse<null> {
   const skillMap = new Map(skills.map((s) => [s.name, s]));
 

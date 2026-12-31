@@ -1,11 +1,24 @@
-export { createAgentStateManager } from "./manager";
-
+export {
+  AGENT_PROGRESS_QUERY,
+  AGENT_STATE_QUERY,
+  agentMessageUpdateName,
+} from './handler-names.ts';
+export { appendedItems, newItemsBy } from './local-selectors.ts';
+export {
+  createAgentStateManager,
+  registerNotStartedAgentState,
+} from './manager.ts';
 export type {
-  JsonPrimitive,
-  JsonValue,
-  JsonSerializable,
+  AgentProgress,
   AgentState,
   AgentStateManager,
-  PersistedThreadState,
+  JsonPrimitive,
+  JsonSerializable,
+  JsonValue,
   LoadedThreadState,
-} from "./types";
+  LocalStateSelector,
+  LocalStateSelectors,
+  PersistedThreadState,
+  StateUpdateResolver,
+  StateUpdateResolvers,
+} from './types.ts';

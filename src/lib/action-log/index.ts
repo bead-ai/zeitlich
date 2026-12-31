@@ -1,0 +1,40 @@
+export { formatActionLogEntry } from './format.ts';
+export {
+  ACTION_LOG_LIFECYCLE_KINDS,
+  type ActionLogRecording,
+  composeActionLogDescribe,
+  resolveActionLogRecording,
+} from './resolve.ts';
+export {
+  type ActionLogEnableOptions,
+  type ActionLogStore,
+  createActionLogStore,
+  DEFAULT_MAX_ACTION_LOG_ENTRIES,
+} from './store.ts';
+export type {
+  ActionLogAgent,
+  ActionLogBundle,
+  ActionLogConfig,
+  ActionLogDescribe,
+  ActionLogDescribeContext,
+  ActionLogDescribeResult,
+  ActionLogDraft,
+  ActionLogEmit,
+  ActionLogEntry,
+  ActionLogItemConfig,
+  ActionLogItemRules,
+  ActionLogKind,
+  ActionLogLifecycleKind,
+  ActionLogPage,
+  ActionLogQueryArgs,
+  ActionLogRelay,
+  ActionLogRelayMode,
+  ActionLogRelayPayload,
+  ActionLogSnapshot,
+  ActionLogSubagentStatus,
+  ActionLogToolStatus,
+  SubagentActionLogConfig,
+  SubagentActionLogKind,
+  ToolActionLogConfig,
+  ToolActionLogKind,
+} from './types.ts';

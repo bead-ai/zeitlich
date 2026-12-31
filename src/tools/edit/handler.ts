@@ -1,6 +1,6 @@
-import type { ActivityToolHandler } from "../../lib/tool-router";
-import type { SandboxContext } from "../../lib/tool-router/with-sandbox";
-import type { FileEditArgs, FileMultiEditArgs } from "./tool";
+import type { ActivityToolHandler } from '../../lib/tool-router/index.ts';
+import type { SandboxContext } from '../../lib/tool-router/with-sandbox.ts';
+import type { FileEditArgs, FileMultiEditArgs } from './tool.ts';
 
 interface EditResult {
   path: string;
@@ -9,7 +9,7 @@ interface EditResult {
   hunks?: EditHunk[];
 }
 
-export interface EditHunk {
+interface EditHunk {
   editIndex: number;
   oldStartLine: number;
   oldEndLine: number;
@@ -19,7 +19,7 @@ export interface EditHunk {
   newLines: string[];
 }
 
-type TextEdit = FileMultiEditArgs["edits"][number];
+type TextEdit = FileMultiEditArgs['edits'][number];
 
 interface EditPlanSuccess {
   ok: true;
@@ -38,7 +38,7 @@ type EditPlanResult = EditPlanSuccess | EditPlanFailure;
 
 function splitLines(text: string): string[] {
   if (text.length === 0) return [];
-  return text.replace(/\r\n/g, "\n").split("\n");
+  return text.replace(/\r\n/g, '\n').split('\n');
 }
 
 function lineNumberAt(content: string, index: number): number {
@@ -70,7 +70,7 @@ function makeHunk(
   beforeContent: string,
   replacementIndex: number,
   oldString: string,
-  newString: string
+  newString: string,
 ): EditHunk {
   const oldStartLine = lineNumberAt(beforeContent, replacementIndex);
   const oldLines = splitLines(oldString);
@@ -89,7 +89,7 @@ function makeHunk(
 function applyOneEdit(
   content: string,
   edit: TextEdit,
-  editIndex: number
+  editIndex: number,
 ): EditPlanResult {
   const { old_string, new_string, replace_all = false } = edit;
 
@@ -129,7 +129,7 @@ function applyOneEdit(
 
   if (replace_all) {
     const hunks = matches.map((index) =>
-      makeHunk(editIndex, content, index, old_string, new_string)
+      makeHunk(editIndex, content, index, old_string, new_string),
     );
     return {
       ok: true,
@@ -160,12 +160,12 @@ function applyOneEdit(
 
 export function applyEditPlan(
   content: string,
-  edits: readonly TextEdit[]
+  edits: readonly TextEdit[],
 ): EditPlanResult {
   if (edits.length === 0) {
     return {
       ok: false,
-      message: "Error: edits must contain at least one edit.",
+      message: 'Error: edits must contain at least one edit.',
     };
   }
 
@@ -186,7 +186,7 @@ export function applyEditPlan(
 
 function editFailureResult(
   filePath: string,
-  message: string
+  message: string,
 ): {
   toolResponse: string;
   data: EditResult;
@@ -216,7 +216,7 @@ export const editHandler: ActivityToolHandler<
     if (!exists) {
       return editFailureResult(
         file_path,
-        `Error: File "${file_path}" does not exist.`
+        `Error: File "${file_path}" does not exist.`,
       );
     }
 
@@ -245,7 +245,7 @@ export const editHandler: ActivityToolHandler<
       },
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Unknown error";
+    const message = error instanceof Error ? error.message : 'Unknown error';
     return {
       toolResponse: `Error editing file "${file_path}": ${message}`,
       data: { path: file_path, success: false, replacements: 0 },
@@ -266,7 +266,7 @@ export const multiEditHandler: ActivityToolHandler<
     if (!exists) {
       return editFailureResult(
         file_path,
-        `Error: File "${file_path}" does not exist.`
+        `Error: File "${file_path}" does not exist.`,
       );
     }
 
@@ -274,7 +274,7 @@ export const multiEditHandler: ActivityToolHandler<
     const result = applyEditPlan(content, edits);
 
     if (!result.ok) {
-      const suffix = result.editIndex === undefined ? "" : ` in ${file_path}`;
+      const suffix = result.editIndex === undefined ? '' : ` in ${file_path}`;
       return editFailureResult(file_path, `${result.message}${suffix}`);
     }
 
@@ -290,7 +290,7 @@ export const multiEditHandler: ActivityToolHandler<
       },
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Unknown error";
+    const message = error instanceof Error ? error.message : 'Unknown error';
     return {
       toolResponse: `Error editing file "${file_path}": ${message}`,
       data: { path: file_path, success: false, replacements: 0 },

@@ -1,4 +1,4 @@
-import type { SkillMetadata } from "./types";
+import type { SkillMetadata } from './types.ts';
 
 /**
  * Parse a SKILL.md file into its frontmatter fields and markdown body.
@@ -11,24 +11,24 @@ export function parseSkillFile(raw: string): {
   frontmatter: SkillMetadata;
   body: string;
 } {
-  const trimmed = raw.replace(/^\uFEFF/, ""); // strip BOM
+  const trimmed = raw.replace(/^\uFEFF/, ''); // strip BOM
   const match = trimmed.match(
-    /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*\r?\n?([\s\S]*)$/
+    /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*\r?\n?([\s\S]*)$/,
   );
 
   if (!match) {
     throw new Error(
-      "SKILL.md must start with YAML frontmatter delimited by ---"
+      'SKILL.md must start with YAML frontmatter delimited by ---',
     );
   }
 
   const [, yamlBlock, body] = match as [string, string, string];
   const frontmatter = parseSimpleYaml(yamlBlock);
 
-  if (!frontmatter.name || typeof frontmatter.name !== "string") {
+  if (!frontmatter.name || typeof frontmatter.name !== 'string') {
     throw new Error("SKILL.md frontmatter must include a 'name' field");
   }
-  if (!frontmatter.description || typeof frontmatter.description !== "string") {
+  if (!frontmatter.description || typeof frontmatter.description !== 'string') {
     throw new Error("SKILL.md frontmatter must include a 'description' field");
   }
 
@@ -40,17 +40,17 @@ export function parseSkillFile(raw: string): {
   if (frontmatter.license) result.license = String(frontmatter.license);
   if (frontmatter.compatibility)
     result.compatibility = String(frontmatter.compatibility);
-  if (frontmatter["allowed-tools"]) {
-    result.allowedTools = String(frontmatter["allowed-tools"])
+  if (frontmatter['allowed-tools']) {
+    result.allowedTools = String(frontmatter['allowed-tools'])
       .split(/\s+/)
       .filter(Boolean);
   }
   if (
     frontmatter.metadata &&
-    typeof frontmatter.metadata === "object" &&
+    typeof frontmatter.metadata === 'object' &&
     !Array.isArray(frontmatter.metadata)
   ) {
-    result.metadata = frontmatter.metadata as Record<string, string>;
+    result.metadata = frontmatter.metadata;
   }
 
   return { frontmatter: result, body: body.trim() };
@@ -71,7 +71,7 @@ function parseSimpleYaml(yaml: string): Record<string, YamlValue> {
   let currentMap: Record<string, string> | null = null;
 
   for (const line of lines) {
-    if (line.trim() === "" || line.trim().startsWith("#")) continue;
+    if (line.trim() === '' || line.trim().startsWith('#')) continue;
 
     const nestedMatch = line.match(/^(\s{2,}|\t+)(\S+)\s*:\s*(.*)$/);
     if (nestedMatch && currentMapKey && currentMap) {
@@ -93,7 +93,7 @@ function parseSimpleYaml(yaml: string): Record<string, YamlValue> {
     const [, key, rawVal] = topMatch as [string, string, string];
     const val = rawVal.trim();
 
-    if (val === "" || val === "|" || val === ">") {
+    if (val === '' || val === '|' || val === '>') {
       currentMapKey = key;
       currentMap = {};
     } else {

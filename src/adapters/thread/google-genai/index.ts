@@ -7,41 +7,44 @@
  * @example
  * ```typescript
  * import {
- *   createGoogleGenAIAdapter,
- *   createGoogleGenAIThreadManager,
+ *   createGoogleGenAiAdapter,
+ *   createGoogleGenAiThreadManager,
  * } from 'zeitlich/adapters/thread/google-genai';
  * import { GoogleGenAI } from '@google/genai';
  *
  * const client = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
- * const adapter = createGoogleGenAIAdapter({ redis, client, model: 'gemini-2.5-flash' });
+ * const adapter = createGoogleGenAiAdapter({ redis, client, model: 'gemini-2.5-flash' });
  * ```
  */
 
-// Adapter identity (wire format — matches Temporal activity-name prefix)
-export { ADAPTER_ID, type AdapterId } from "./adapter-id";
-
 // Adapter (primary API)
 export {
-  createGoogleGenAIAdapter,
-  type GoogleGenAIAdapter,
-  type GoogleGenAIAdapterConfig,
-  type GoogleGenAIThreadOps,
-  type GoogleGenAIToolResponse,
-} from "./activities";
-
-// Thread manager
-export {
-  createGoogleGenAIThreadManager,
-  type GoogleGenAIThreadManager,
-  type GoogleGenAIThreadManagerConfig,
-  type GoogleGenAIContent,
-  type GoogleGenAIInvocationPayload,
-  type StoredContent,
-} from "./thread-manager";
-
+  createGoogleGenAiAdapter,
+  type GoogleGenAiAdapter,
+  type GoogleGenAiAdapterConfig,
+  type GoogleGenAiThreadOps,
+  type GoogleGenAiToolResponse,
+} from './activities.ts';
+// Adapter identity (wire format — matches Temporal activity-name prefix)
+export { ADAPTER_ID, type AdapterId } from './adapter-id.ts';
 // Model invoker (for advanced use — prefer adapter.createModelInvoker)
 export {
-  createGoogleGenAIModelInvoker,
-  invokeGoogleGenAIModel,
-  type GoogleGenAIModelInvokerConfig,
-} from "./model-invoker";
+  createGoogleGenAiModelInvoker,
+  type GoogleGenAiModelInvokerConfig,
+  invokeGoogleGenAiModel,
+} from './model-invoker.ts';
+export { geminiThinkingLevel } from './thinking-level.ts';
+// Thread manager
+export {
+  createGoogleGenAiThreadManager,
+  elideInlineDataParts,
+  type GoogleGenAiContent,
+  type GoogleGenAiInvocationPayload,
+  type GoogleGenAiThreadManager,
+  type GoogleGenAiThreadManagerConfig,
+  type StoredContent,
+} from './thread-manager.ts';
+export {
+  googleGenAITranscriptReader,
+  readGoogleGenAiTranscript,
+} from './transcript.ts';

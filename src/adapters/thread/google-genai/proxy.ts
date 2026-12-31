@@ -9,31 +9,29 @@
  *
  * @example
  * ```typescript
- * import { proxyGoogleGenAIThreadOps } from 'zeitlich/adapters/thread/google-genai/workflow';
+ * import { proxyGoogleGenAiThreadOps } from 'zeitlich/adapters/thread/google-genai/workflow';
  *
  * // Auto-scoped to the current workflow name
- * const threadOps = proxyGoogleGenAIThreadOps();
+ * const threadOps = proxyGoogleGenAiThreadOps();
  *
  * // Explicit scope override
- * const threadOps = proxyGoogleGenAIThreadOps("customScope");
+ * const threadOps = proxyGoogleGenAiThreadOps("customScope");
  * ```
  */
-import { type ActivityInterfaceFor } from "@temporalio/workflow";
-import type { ThreadOps } from "../../../lib/session/types";
-import type { GoogleGenAIContent } from "./thread-manager";
-import { createThreadOpsProxy } from "../../../lib/thread/proxy";
-import { ADAPTER_ID } from "./adapter-id";
 
-export { ADAPTER_ID, type AdapterId } from "./adapter-id";
-export type { ThreadOpsProxyOptions } from "../../../lib/thread/proxy";
+import type { ThreadOps } from '../../../lib/session/types.ts';
+import { createThreadOpsProxy } from '../../../lib/thread/proxy.ts';
+import { ADAPTER_ID } from './adapter-id.ts';
+import type { GoogleGenAiContent } from './thread-manager.ts';
 
-export function proxyGoogleGenAIThreadOps(
+import type { ActivityInterfaceFor } from '@temporalio/workflow';
+
+export type { ThreadOpsProxyOptions } from '../../../lib/thread/proxy.ts';
+export { ADAPTER_ID, type AdapterId } from './adapter-id.ts';
+
+export function proxyGoogleGenAiThreadOps(
   scope?: string,
-  options?: Parameters<typeof createThreadOpsProxy>[2]
-): ActivityInterfaceFor<ThreadOps<GoogleGenAIContent>> {
-  return createThreadOpsProxy(
-    ADAPTER_ID,
-    scope,
-    options
-  ) as ActivityInterfaceFor<ThreadOps<GoogleGenAIContent>>;
+  options?: Parameters<typeof createThreadOpsProxy>[2],
+): ActivityInterfaceFor<ThreadOps<GoogleGenAiContent>> {
+  return createThreadOpsProxy(ADAPTER_ID, scope, options);
 }

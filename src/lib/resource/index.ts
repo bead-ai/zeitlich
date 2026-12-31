@@ -1,15 +1,10 @@
+export type { ResourceManagerHooks } from './manager.ts';
 export type {
   ManagedResource,
   ResourceCapability,
   ResourceCreateOptions,
-  ResourceNetworkConfig,
   ResourceLifecycleConfig,
+  ResourceNetworkConfig,
   ResourceSnapshot,
-  OmitNever,
-} from "./types";
-export { ResourceNotFoundError, ResourceNotSupportedError } from "./types";
-export {
-  CAP_METHOD_TO_CAPABILITY,
-  assertCapabilityRuntimeConsistency,
-} from "./manager";
-export type { PreCreateHookResult, ResourceManagerHooks } from "./manager";
+} from './types.ts';
+export { ResourceNotFoundError, ResourceNotSupportedError } from './types.ts';

@@ -10,6 +10,8 @@
 // `Sandbox*` names so existing imports keep working unchanged.
 // ============================================================================
 
+import { BusinessFailure } from '../../shared/errors/index.ts';
+
 import type {
   ManagedResource,
   OmitNever,
@@ -17,7 +19,11 @@ import type {
   ResourceCreateOptions,
   ResourceLifecycleConfig,
   ResourceNetworkConfig,
-} from "../resource/types";
+} from '../resource/types.ts';
+
+export type SandboxNetworkConfig = ResourceNetworkConfig;
+
+export type SandboxLifecycleConfig = ResourceLifecycleConfig;
 
 // ============================================================================
 // Sandbox Filesystem
@@ -37,14 +43,6 @@ export interface FileStat {
   size: number;
   mtime: Date;
 }
-
-// ============================================================================
-// Network & lifecycle
-// ============================================================================
-
-export type SandboxNetworkConfig = ResourceNetworkConfig;
-
-export type SandboxLifecycleConfig = ResourceLifecycleConfig;
 
 /**
  * Provider-agnostic filesystem interface.
@@ -66,12 +64,12 @@ export interface SandboxFileSystem {
   readdirWithFileTypes(path: string): Promise<DirentEntry[]>;
   rm(
     path: string,
-    options?: { recursive?: boolean; force?: boolean }
+    options?: { recursive?: boolean; force?: boolean },
   ): Promise<void>;
   cp(
     src: string,
     dest: string,
-    options?: { recursive?: boolean }
+    options?: { recursive?: boolean },
   ): Promise<void>;
   mv(src: string, dest: string): Promise<void>;
   readlink(path: string): Promise<string>;
@@ -92,6 +90,8 @@ export interface ExecResult {
   exitCode: number;
   stdout: string;
   stderr: string;
+  /** The sandbox killed the command at its timeout. Some providers signal this only through a sentinel exit code. */
+  timedOut?: boolean;
 }
 
 // ============================================================================
@@ -178,20 +178,20 @@ type SandboxProviderCapMethods<
   TSandbox extends Sandbox,
   TCaps extends SandboxCapability,
 > = OmitNever<{
-  pause: "pause" extends TCaps
+  pause: 'pause' extends TCaps
     ? (sandboxId: string, ttlSeconds?: number) => Promise<void>
     : never;
-  resume: "resume" extends TCaps ? (sandboxId: string) => Promise<void> : never;
-  snapshot: "snapshot" extends TCaps
+  resume: 'resume' extends TCaps ? (sandboxId: string) => Promise<void> : never;
+  snapshot: 'snapshot' extends TCaps
     ? (sandboxId: string, options?: TOptions) => Promise<SandboxSnapshot>
     : never;
-  deleteSnapshot: "snapshot" extends TCaps
+  deleteSnapshot: 'snapshot' extends TCaps
     ? (snapshot: SandboxSnapshot) => Promise<void>
     : never;
-  restore: "restore" extends TCaps
+  restore: 'restore' extends TCaps
     ? (snapshot: SandboxSnapshot, options?: TOptions) => Promise<TSandbox>
     : never;
-  fork: "fork" extends TCaps
+  fork: 'fork' extends TCaps
     ? (sandboxId: string, options?: TOptions) => Promise<TSandbox>
     : never;
 }>;
@@ -243,9 +243,9 @@ interface SandboxProviderBase<
  *
  * Adapters that don't support a method should narrow `TCaps` accordingly:
  *
- * - In-memory / E2B: `SandboxCapability` (default — all caps present).
- * - Bedrock Code Interpreter / Daytona: `never` (only base ops).
- * - Bedrock AgentCore Runtime: `"pause" | "resume"`.
+ * - In-memory: `SandboxCapability` (default — all caps present).
+ * - An adapter with only the base ops: `never`.
+ * - Lambda MicroVMs: `"pause" | "resume"`.
  */
 export type SandboxProvider<
   TOptions extends SandboxCreateOptions = SandboxCreateOptions,
@@ -266,22 +266,22 @@ type SandboxOpsCapMethods<
   TOptions extends SandboxCreateOptions,
   TCaps extends SandboxCapability,
 > = OmitNever<{
-  pauseSandbox: "pause" extends TCaps
+  pauseSandbox: 'pause' extends TCaps
     ? (sandboxId: string) => Promise<void>
     : never;
-  resumeSandbox: "resume" extends TCaps
+  resumeSandbox: 'resume' extends TCaps
     ? (sandboxId: string) => Promise<void>
     : never;
-  snapshotSandbox: "snapshot" extends TCaps
+  snapshotSandbox: 'snapshot' extends TCaps
     ? (sandboxId: string, options?: TOptions) => Promise<SandboxSnapshot>
     : never;
-  deleteSandboxSnapshot: "snapshot" extends TCaps
+  deleteSandboxSnapshot: 'snapshot' extends TCaps
     ? (snapshot: SandboxSnapshot) => Promise<void>
     : never;
-  restoreSandbox: "restore" extends TCaps
+  restoreSandbox: 'restore' extends TCaps
     ? (snapshot: SandboxSnapshot, options?: TOptions) => Promise<string>
     : never;
-  forkSandbox: "fork" extends TCaps
+  forkSandbox: 'fork' extends TCaps
     ? (sandboxId: string, options?: TOptions) => Promise<string>
     : never;
 }>;
@@ -289,13 +289,10 @@ type SandboxOpsCapMethods<
 /**
  * Always-present workflow-side lifecycle methods.
  */
-interface SandboxOpsBase<
-  TOptions extends SandboxCreateOptions,
-  TCtx,
-> {
+interface SandboxOpsBase<TOptions extends SandboxCreateOptions, TCtx> {
   createSandbox(
     options?: TOptions,
-    ctx?: TCtx
+    ctx?: TCtx,
   ): Promise<{ sandboxId: string } | null>;
   destroySandbox(sandboxId: string): Promise<void>;
 }
@@ -326,8 +323,8 @@ export type SandboxOps<
  *
  * @example
  * ```typescript
- * type E2bOps = PrefixedSandboxOps<"e2b">;
- * // → { e2bCreateSandbox, e2bDestroySandbox, e2bSnapshotSandbox, … }
+ * type MyOps = PrefixedSandboxOps<"myProvider">;
+ * // → { myProviderCreateSandbox, myProviderDestroySandbox, myProviderSnapshotSandbox, … }
  * ```
  */
 export type PrefixedSandboxOps<
@@ -336,44 +333,42 @@ export type PrefixedSandboxOps<
   TCtx = unknown,
   TCaps extends SandboxCapability = SandboxCapability,
 > = {
-  [K in keyof SandboxOps<
-    TOptions,
-    TCtx,
-    TCaps
-  > as `${TPrefix}${Capitalize<K & string>}`]: SandboxOps<
-    TOptions,
-    TCtx,
-    TCaps
-  >[K];
+  [
+    K in keyof SandboxOps<
+      TOptions,
+      TCtx,
+      TCaps
+    > as `${TPrefix}${Capitalize<K & string>}`
+  ]: SandboxOps<TOptions, TCtx, TCaps>[K];
 };
 
 // ============================================================================
 // Errors
 // ============================================================================
 
-import { ApplicationFailure } from "@temporalio/common";
-
 /**
- * Thrown by adapters that still surface an unsupported method at runtime.
- *
- * After the capability-generic refactor most adapters drop their
- * unsupported methods entirely so the type system rejects them at call
- * sites. This symbol is still exported so consumers running against older
- * adapter versions can keep their backwards-compatible error-handling
- * paths until they finish migrating.
+ * The sandbox has no implementation for the operation. A failure, not an
+ * `Error`: throw it through `toApplicationFailure`, which keeps the
+ * `SandboxNotSupportedError` wire type, and read it back with
+ * `decodeFailure`.
  */
-export class SandboxNotSupportedError extends ApplicationFailure {
+export class SandboxNotSupportedError extends BusinessFailure(
+  'sandbox.not_supported',
+) {
+  readonly operation: string;
+
   constructor(operation: string) {
-    super(
-      `Sandbox does not support: ${operation}`,
-      "SandboxNotSupportedError",
-      true
-    );
+    super(`Sandbox does not support: ${operation}`);
+    this.operation = operation;
   }
 }
 
-export class SandboxNotFoundError extends ApplicationFailure {
+/** The sandbox is gone: it expired, or was never created. See above. */
+export class SandboxNotFoundError extends BusinessFailure('sandbox.not_found') {
+  readonly sandboxId: string;
+
   constructor(sandboxId: string) {
-    super(`Sandbox not found: ${sandboxId}`, "SandboxNotFoundError", true);
+    super(`Sandbox not found: ${sandboxId}`);
+    this.sandboxId = sandboxId;
   }
 }

@@ -18,15 +18,12 @@
  * `BaseThreadManager<T>` interface keep working with zero changes.
  */
 
-import { createThreadManager } from "./manager";
-import { THREAD_TTL_SECONDS, getThreadMetaKey } from "./keys";
-import type { BaseThreadManager, ThreadManagerConfig } from "./types";
-import type { ColdThreadStore } from "./cold-store";
-import {
-  applySnapshot,
-  clearHotTier,
-  encodeSnapshot,
-} from "./snapshot";
+import type { ColdThreadStore } from './cold-store.ts';
+import { getThreadMetaKey, THREAD_TTL_SECONDS } from './keys.ts';
+import { withThreadLock } from './lock.ts';
+import { createThreadManager } from './manager.ts';
+import { applySnapshot, clearHotTier, encodeSnapshot } from './snapshot.ts';
+import type { BaseThreadManager, ThreadManagerConfig } from './types.ts';
 
 /** Configuration for {@link createTieredThreadManager}. */
 export interface TieredThreadManagerConfig<T> extends ThreadManagerConfig<T> {
@@ -77,12 +74,12 @@ export interface TieredThreadManager<T> extends BaseThreadManager<T> {
  * semantics.
  */
 export function createTieredThreadManager<T>(
-  config: TieredThreadManagerConfig<T>
+  config: TieredThreadManagerConfig<T>,
 ): TieredThreadManager<T> {
   const {
     redis,
     threadId,
-    key = "messages",
+    key = 'messages',
     coldStore,
     idOf,
     deserialize = (raw: string): T => JSON.parse(raw) as T,
@@ -105,36 +102,44 @@ export function createTieredThreadManager<T>(
       // first avoids an unnecessary (and potentially expensive or
       // failing) `coldStore.read()` for warm threads.
       if ((await redis.exists(getThreadMetaKey(key, threadId))) === 1) return;
-      const snapshot = await coldStore.read(key, threadId);
-      if (!snapshot) return;
-      await applySnapshot({
-        redis,
-        threadKey: key,
-        threadId,
-        snapshot,
-        ttlSeconds,
+      // Under the lock, so the archive read is not one a flush or an
+      // analysis is about to replace.
+      await withThreadLock(redis, { threadKey: key, threadId }, async () => {
+        const snapshot = await coldStore.read(key, threadId);
+        if (!snapshot) return;
+        await applySnapshot({
+          redis,
+          threadKey: key,
+          threadId,
+          snapshot,
+          ttlSeconds,
+        });
       });
     },
 
     async flush(opts?: FlushOptions): Promise<void> {
       if (!coldStore) return;
-      const snapshot = await encodeSnapshot({
-        redis,
-        threadKey: key,
-        threadId,
-        ...(rawIdOf ? { idOf: rawIdOf } : {}),
-      });
-      if (!snapshot) return;
-      await coldStore.write(key, threadId, snapshot);
-      const deleteHot = opts?.deleteHot ?? true;
-      if (deleteHot) {
-        await clearHotTier({
+      // Under the lock, so an analysis written after the run lands before
+      // the encode or after the delete, never between them.
+      await withThreadLock(redis, { threadKey: key, threadId }, async () => {
+        const snapshot = await encodeSnapshot({
           redis,
           threadKey: key,
           threadId,
-          dedupIds: snapshot.dedupIds,
+          ...(rawIdOf ? { idOf: rawIdOf } : {}),
         });
-      }
+        if (!snapshot) return;
+        await coldStore.write(key, threadId, snapshot);
+        const deleteHot = opts?.deleteHot ?? true;
+        if (deleteHot) {
+          await clearHotTier({
+            redis,
+            threadKey: key,
+            threadId,
+            dedupIds: snapshot.dedupIds,
+          });
+        }
+      });
     },
   });
 }

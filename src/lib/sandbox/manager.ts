@@ -1,18 +1,22 @@
+import { toApplicationFailure } from '../../errors-temporal/index.ts';
+
 import type {
+  ResourceManagerHooks,
+  PreCreateHookResult as ResourcePreCreateHookResult,
+} from '../resource/manager.ts';
+import { assertCapabilityRuntimeConsistency } from '../resource/manager.ts';
+import type {
+  PrefixedSandboxOps,
   Sandbox,
   SandboxCapability,
   SandboxCreateOptions,
   SandboxOps,
-  PrefixedSandboxOps,
   SandboxProvider,
   SandboxSnapshot,
-} from "./types";
-import { SandboxNotSupportedError } from "./types";
-import { assertCapabilityRuntimeConsistency } from "../resource/manager";
-import type {
-  PreCreateHookResult as ResourcePreCreateHookResult,
-  ResourceManagerHooks,
-} from "../resource/manager";
+} from './types.ts';
+import { SandboxNotSupportedError } from './types.ts';
+
+import type { ApplicationFailure } from '@temporalio/common';
 
 /**
  * Result returned by {@link SandboxManagerHooks.onPreCreate}.
@@ -60,18 +64,18 @@ export type SandboxManagerHooks<
  *
  * @example
  * ```typescript
- * const manager = new SandboxManager(new DaytonaSandboxProvider(config));
+ * const manager = new SandboxManager(new MySandboxProvider(config));
  * const activities = {
  *   ...manager.createActivities("CodingAgent"),
  *   bashHandler: withSandbox(manager, bashHandler),
  * };
- * // registers: daytonaCodingAgentCreateSandbox, …
+ * // registers: myProviderCodingAgentCreateSandbox, …
  * ```
  *
  * @example
  * ```typescript
  * const manager = new SandboxManager(
- *   new DaytonaSandboxProvider(config),
+ *   new MySandboxProvider(config),
  *   {
  *     hooks: {
  *       onPreCreate: async (options, ctx) => {
@@ -96,14 +100,19 @@ export class SandboxManager<
   TCtx = unknown,
   TCaps extends SandboxCapability = SandboxCapability,
 > {
-  private hooks: SandboxManagerHooks<TOptions, TCtx>;
+  private readonly hooks: SandboxManagerHooks<TOptions, TCtx>;
+
+  private readonly provider: SandboxProvider<TOptions, TSandbox, TCaps> & {
+    readonly id: TId;
+  };
 
   constructor(
-    private provider: SandboxProvider<TOptions, TSandbox, TCaps> & {
+    provider: SandboxProvider<TOptions, TSandbox, TCaps> & {
       readonly id: TId;
     },
-    options?: { hooks?: SandboxManagerHooks<TOptions, TCtx> }
+    options?: { hooks?: SandboxManagerHooks<TOptions, TCtx> },
   ) {
+    this.provider = provider;
     this.hooks = options?.hooks ?? {};
     this.assertCapabilityRuntimeConsistency();
   }
@@ -126,24 +135,19 @@ export class SandboxManager<
    * construction.
    */
   private assertCapabilityRuntimeConsistency(): void {
-    assertCapabilityRuntimeConsistency(
-      this.provider as unknown as {
-        readonly id: string;
-        readonly supportedCapabilities: ReadonlySet<SandboxCapability>;
-      }
-    );
+    assertCapabilityRuntimeConsistency(this.provider);
   }
 
   async create(
     options?: TOptions,
-    ctx?: TCtx
+    ctx?: TCtx,
   ): Promise<{ sandboxId: string } | null> {
     let providerOptions = options;
 
     if (this.hooks.onPreCreate) {
       const hookResult = await this.hooks.onPreCreate(
         options ?? ({} as TOptions),
-        ctx ?? ({} as TCtx)
+        ctx ?? ({} as TCtx),
       );
       if (hookResult?.skip) return null;
 
@@ -161,7 +165,7 @@ export class SandboxManager<
             ...mod.env,
             ...orig.env,
           },
-        } as TOptions;
+        };
       }
     }
 
@@ -192,72 +196,67 @@ export class SandboxManager<
    * via `TCaps`, which is where compile-time safety is enforced.
    */
   async pause(id: string, ttlSeconds?: number): Promise<void> {
-    const fn = this.providerMethod("pause") as
-      | ((id: string, ttlSeconds?: number) => Promise<void>)
-      | undefined;
-    if (!fn) throw this.unsupported("pause");
+    const fn = this.providerMethod('pause') as
+      ((id: string, ttlSeconds?: number) => Promise<void>) | undefined;
+    if (!fn) throw this.unsupported('pause');
     await fn.call(this.provider, id, ttlSeconds);
   }
 
   async resume(id: string): Promise<void> {
-    const fn = this.providerMethod("resume") as
-      | ((id: string) => Promise<void>)
-      | undefined;
-    if (!fn) throw this.unsupported("resume");
+    const fn = this.providerMethod('resume') as
+      ((id: string) => Promise<void>) | undefined;
+    if (!fn) throw this.unsupported('resume');
     await fn.call(this.provider, id);
   }
 
   async snapshot(id: string, options?: TOptions): Promise<SandboxSnapshot> {
-    const fn = this.providerMethod("snapshot") as
+    const fn = this.providerMethod('snapshot') as
       | ((id: string, options?: TOptions) => Promise<SandboxSnapshot>)
       | undefined;
-    if (!fn) throw this.unsupported("snapshot");
+    if (!fn) throw this.unsupported('snapshot');
     return fn.call(this.provider, id, options);
   }
 
   async restore(
     snapshot: SandboxSnapshot,
-    options?: TOptions
+    options?: TOptions,
   ): Promise<string> {
-    const fn = this.providerMethod("restore") as
+    const fn = this.providerMethod('restore') as
       | ((snap: SandboxSnapshot, options?: TOptions) => Promise<TSandbox>)
       | undefined;
-    if (!fn) throw this.unsupported("restore");
+    if (!fn) throw this.unsupported('restore');
     const sandbox = await fn.call(this.provider, snapshot, options);
     return sandbox.id;
   }
 
   async deleteSnapshot(snapshot: SandboxSnapshot): Promise<void> {
-    const fn = this.providerMethod("deleteSnapshot") as
-      | ((snap: SandboxSnapshot) => Promise<void>)
-      | undefined;
-    if (!fn) throw this.unsupported("deleteSnapshot");
+    const fn = this.providerMethod('deleteSnapshot') as
+      ((snap: SandboxSnapshot) => Promise<void>) | undefined;
+    if (!fn) throw this.unsupported('deleteSnapshot');
     await fn.call(this.provider, snapshot);
   }
 
   async fork(sandboxId: string, options?: TOptions): Promise<string> {
-    const fn = this.providerMethod("fork") as
-      | ((id: string, options?: TOptions) => Promise<TSandbox>)
-      | undefined;
-    if (!fn) throw this.unsupported("fork");
+    const fn = this.providerMethod('fork') as
+      ((id: string, options?: TOptions) => Promise<TSandbox>) | undefined;
+    if (!fn) throw this.unsupported('fork');
     const sandbox = await fn.call(this.provider, sandboxId, options);
     return sandbox.id;
   }
 
   private providerMethod(name: string): unknown {
     const value = (this.provider as unknown as Record<string, unknown>)[name];
-    return typeof value === "function" ? value : undefined;
+    return typeof value === 'function' ? value : undefined;
   }
 
   /**
-   * Constructs the structured error thrown when an unsupported lifecycle
-   * method is invoked through the manager. Uses the public
-   * {@link SandboxNotSupportedError} symbol so consumers that catch on
-   * `instanceof SandboxNotSupportedError` (the documented compatibility
-   * path) keep matching after the refactor.
+   * Builds the failure thrown when an unsupported lifecycle method is invoked
+   * through the manager. It travels as an `ApplicationFailure` keeping the
+   * `SandboxNotSupportedError` wire type, so a consumer reads it back with
+   * `decodeFailure` and matches on the `sandbox.not_supported` tag.
    */
-  private unsupported(name: string): SandboxNotSupportedError {
-    return new SandboxNotSupportedError(name);
+  private unsupported(name: string): ApplicationFailure {
+    return toApplicationFailure(new SandboxNotSupportedError(name));
   }
 
   /**
@@ -276,14 +275,14 @@ export class SandboxManager<
    *
    * @example
    * ```typescript
-   * const dmgr = new SandboxManager(new DaytonaSandboxProvider(config));
-   * dmgr.createActivities("CodingAgent");
-   * // registers: daytonaCodingAgentCreateSandbox, daytonaCodingAgentDestroySandbox
-   * // (snapshot/restore/fork/pause/resume omitted — Daytona doesn't declare them)
+   * const mgr = new SandboxManager(new MySandboxProvider(config));
+   * mgr.createActivities("CodingAgent");
+   * // registers: myProviderCodingAgentCreateSandbox, myProviderCodingAgentDestroySandbox,
+   * // myProviderCodingAgentPauseSandbox, myProviderCodingAgentSnapshotSandbox, …
    * ```
    */
   createActivities<S extends string>(
-    scope: S
+    scope: S,
   ): PrefixedSandboxOps<`${TId}${Capitalize<S>}`, TOptions, TCtx, TCaps> {
     const prefix = `${this.provider.id}${scope.charAt(0).toUpperCase()}${scope.slice(1)}`;
     const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -299,7 +298,7 @@ export class SandboxManager<
     const ops: Partial<WideOps> = {
       createSandbox: async (
         options?: TOptions,
-        ctx?: TCtx
+        ctx?: TCtx,
       ): Promise<{ sandboxId: string } | null> => {
         return this.create(options, ctx);
       },
@@ -308,54 +307,54 @@ export class SandboxManager<
       },
     };
 
-    if (supported.has("pause")) {
+    if (supported.has('pause')) {
       ops.pauseSandbox = async (
         sandboxId: string,
-        ttlSeconds?: number
+        ttlSeconds?: number,
       ): Promise<void> => {
         await this.pause(sandboxId, ttlSeconds);
       };
     }
-    if (supported.has("resume")) {
+    if (supported.has('resume')) {
       ops.resumeSandbox = async (sandboxId: string): Promise<void> => {
         await this.resume(sandboxId);
       };
     }
-    if (supported.has("snapshot")) {
+    if (supported.has('snapshot')) {
       ops.snapshotSandbox = async (
         sandboxId: string,
-        options?: TOptions
+        options?: TOptions,
       ): Promise<SandboxSnapshot> => {
         return this.snapshot(sandboxId, options);
       };
       ops.deleteSandboxSnapshot = async (
-        snapshot: SandboxSnapshot
+        snapshot: SandboxSnapshot,
       ): Promise<void> => {
         await this.deleteSnapshot(snapshot);
       };
     }
-    if (supported.has("restore")) {
+    if (supported.has('restore')) {
       ops.restoreSandbox = async (
         snapshot: SandboxSnapshot,
-        options?: TOptions
+        options?: TOptions,
       ): Promise<string> => {
         return this.restore(snapshot, options);
       };
     }
-    if (supported.has("fork")) {
+    if (supported.has('fork')) {
       ops.forkSandbox = async (
         sandboxId: string,
-        options?: TOptions
+        options?: TOptions,
       ): Promise<string> => {
         return this.fork(sandboxId, options);
       };
     }
 
     const entries = Object.entries(ops).filter(
-      ([, v]) => typeof v === "function"
+      ([, v]) => typeof v === 'function',
     );
     return Object.fromEntries(
-      entries.map(([k, v]) => [`${prefix}${cap(k)}`, v])
+      entries.map(([k, v]) => [`${prefix}${cap(k)}`, v]),
     ) as PrefixedSandboxOps<`${TId}${Capitalize<S>}`, TOptions, TCtx, TCaps>;
   }
 }

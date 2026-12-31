@@ -17,21 +17,21 @@ Minimal-cap (like Daytona): only base `create` / `destroy` lifecycle. AgentCore 
 ## Usage
 
 ```typescript
-import { AgentCoreBrowserProvider } from "zeitlich/adapters/browser/agentcore";
-import { BrowserSessionManager, withBrowser } from "zeitlich";
+import { AgentCoreBrowserProvider } from 'zeitlich/adapters/browser/agentcore';
+import { BrowserSessionManager, withBrowser } from 'zeitlich';
 
-const provider = new AgentCoreBrowserProvider({ region: "us-west-2" });
+const provider = new AgentCoreBrowserProvider({ region: 'us-west-2' });
 const manager = new BrowserSessionManager(provider);
 
 // Activity-side registration:
 const activities = {
-  ...manager.createActivities("WebAgent"),
+  ...manager.createActivities('WebAgent'),
   // Tool handlers that need the live session:
   browserNavigate: withBrowser(manager, async (args, { browserSession }) => {
     const { url, headers } = await browserSession.getConnection();
     // Bring your own CDP driver:
     // const browser = await chromium.connectOverCDP(url, { headers });
-    return { toolResponse: "ok", data: null };
+    return { toolResponse: 'ok', data: null };
   }),
 };
 ```
@@ -39,7 +39,7 @@ const activities = {
 Workflow side:
 
 ```typescript
-import { proxyAgentCoreBrowserOps } from "zeitlich/adapters/browser/agentcore/workflow";
+import { proxyAgentCoreBrowserOps } from 'zeitlich/adapters/browser/agentcore/workflow';
 
 const browserOps = proxyAgentCoreBrowserOps();
 // pass to createSession({ browserOps, browser: { mode: "new" } })

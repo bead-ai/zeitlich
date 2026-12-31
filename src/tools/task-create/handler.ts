@@ -1,8 +1,11 @@
-import type { AgentStateManager, JsonSerializable } from "../../lib/state";
-import type { ToolHandler } from "../../lib/tool-router";
-import type { WorkflowTask } from "../../lib/types";
-import { getShortId } from "../../workflow";
-import type { TaskCreateArgs } from "./tool";
+import type {
+  AgentStateManager,
+  JsonSerializable,
+} from '../../lib/state/index.ts';
+import { getShortId } from '../../lib/thread/id.ts';
+import type { ToolHandler } from '../../lib/tool-router/index.ts';
+import type { WorkflowTask } from '../../lib/types.ts';
+import type { TaskCreateArgs } from './tool.ts';
 
 /**
  * Creates a TaskCreate handler that adds tasks to the workflow state.
@@ -13,7 +16,7 @@ import type { TaskCreateArgs } from "./tool";
 export function createTaskCreateHandler<
   TCustom extends JsonSerializable<TCustom>,
 >(
-  stateManager: AgentStateManager<TCustom>
+  stateManager: AgentStateManager<TCustom, unknown>,
 ): ToolHandler<TaskCreateArgs, WorkflowTask> {
   return (args) => {
     const task: WorkflowTask = {
@@ -21,7 +24,7 @@ export function createTaskCreateHandler<
       subject: args.subject,
       description: args.description,
       activeForm: args.activeForm,
-      status: "pending",
+      status: 'pending',
       metadata: args.metadata ?? {},
       blockedBy: [],
       blocks: [],

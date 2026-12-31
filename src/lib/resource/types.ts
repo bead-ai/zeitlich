@@ -1,3 +1,5 @@
+import { BusinessFailure } from '../../shared/errors/index.ts';
+
 // ============================================================================
 // Generic managed-resource core
 //
@@ -9,8 +11,6 @@
 // `BrowserSession` has `getConnection`) and its own provider/ops method names
 // on top.
 // ============================================================================
-
-import { ApplicationFailure } from "@temporalio/common";
 
 /**
  * Minimal contract every managed resource handle satisfies: a stable id and
@@ -33,7 +33,7 @@ export interface ResourceNetworkConfig {
 }
 
 export interface ResourceLifecycleConfig {
-  onTimeout: "kill" | "pause";
+  onTimeout: 'kill' | 'pause';
   autoResume?: boolean;
 }
 
@@ -52,11 +52,7 @@ export interface ResourceLifecycleConfig {
  * and `deleteSnapshot()` since they always travel together in practice.
  */
 export type ResourceCapability =
-  | "pause"
-  | "resume"
-  | "snapshot"
-  | "restore"
-  | "fork";
+  'pause' | 'resume' | 'snapshot' | 'restore' | 'fork';
 
 // ============================================================================
 // Snapshots
@@ -123,18 +119,31 @@ export type OmitNever<T> = {
 /**
  * Thrown by adapters that surface an unsupported lifecycle method at runtime.
  */
-export class ResourceNotSupportedError extends ApplicationFailure {
+/**
+ * The resource has no implementation for the operation. A failure, not an
+ * `Error`: throw it through `toApplicationFailure`, which keeps the
+ * `ResourceNotSupportedError` wire type, and read it back with
+ * `decodeFailure`.
+ */
+export class ResourceNotSupportedError extends BusinessFailure(
+  'resource.not_supported',
+) {
+  readonly operation: string;
+
   constructor(operation: string) {
-    super(
-      `Resource does not support: ${operation}`,
-      "ResourceNotSupportedError",
-      true
-    );
+    super(`Resource does not support: ${operation}`);
+    this.operation = operation;
   }
 }
 
-export class ResourceNotFoundError extends ApplicationFailure {
+/** The resource is gone: it expired, or was never created. See above. */
+export class ResourceNotFoundError extends BusinessFailure(
+  'resource.not_found',
+) {
+  readonly resourceId: string;
+
   constructor(resourceId: string) {
-    super(`Resource not found: ${resourceId}`, "ResourceNotFoundError", true);
+    super(`Resource not found: ${resourceId}`);
+    this.resourceId = resourceId;
   }
 }

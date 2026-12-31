@@ -1,55 +1,27 @@
-import type { RedisClientType as Redis } from "redis";
-import type Anthropic from "@anthropic-ai/sdk";
-import type { ToolResultConfig } from "../../../lib/types";
 import type {
-  LoadedThreadState,
-  PersistedThreadState,
-} from "../../../lib/state/types";
-import type {
-  ActivityToolHandler,
-  RouterContext,
-  ToolHandlerResponse,
-} from "../../../lib/tool-router/types";
-import type {
-  ThreadOps,
   PrefixedThreadOps,
   ScopedPrefix,
-} from "../../../lib/session/types";
-import type { ModelInvoker } from "../../../lib/model";
-import { createTieredThreadManager } from "../../../lib/thread/tiered";
-import type { ColdThreadStore } from "../../../lib/thread/cold-store";
+} from '../../../lib/session/types.ts';
+import type { ColdThreadStore } from '../../../lib/thread/cold-store.ts';
+import type { ThreadRedis as Redis } from '../../../lib/thread/types.ts';
+import { createThreadAdapter, type ThreadAdapter } from '../thread-ops.ts';
+import { ADAPTER_ID } from './adapter-id.ts';
 import {
+  type AnthropicContent,
+  type AnthropicThreadManagerHooks,
   createAnthropicThreadManager,
   storedMessageId,
-  type AnthropicContent,
-  type AnthropicSystemContent,
-  type AnthropicThreadManagerHooks,
-  type StoredMessage,
-} from "./thread-manager";
-import {
-  createAnthropicModelInvoker,
-  type AnthropicModelInvokerConfig,
-} from "./model-invoker";
-import type { AnthropicPromptCacheConfig } from "./prompt-cache";
-import { ADAPTER_ID } from "./adapter-id";
+} from './thread-manager.ts';
 
-export type AnthropicThreadOps<TScope extends string = ""> = PrefixedThreadOps<
+import type Anthropic from '@anthropic-ai/sdk';
+
+export type AnthropicThreadOps<TScope extends string = ''> = PrefixedThreadOps<
   ScopedPrefix<TScope, typeof ADAPTER_ID>,
   AnthropicContent
 >;
 
 export interface AnthropicAdapterConfig {
   redis: Redis;
-  client: Anthropic;
-  /** Default model name (e.g. 'claude-sonnet-4-20250514'). If omitted, use `createModelInvoker()` */
-  model?: string;
-  /** Maximum tokens to generate. Defaults to 16384. */
-  maxTokens?: number;
-  /**
-   * Controls Anthropic/Bedrock-compatible prompt caching. Defaults to enabled
-   * with an explicit 5 minute TTL. Set to `false` to disable.
-   */
-  promptCache?: AnthropicPromptCacheConfig;
   hooks?: AnthropicThreadManagerHooks;
   /**
    * Optional durable cold tier (e.g. S3, R2, GCS). When provided,
@@ -76,259 +48,73 @@ export interface AnthropicAdapterConfig {
  *   Passed through as-is to the `tool_result` block.
  */
 export type AnthropicToolResponse =
-  Anthropic.Messages.ToolResultBlockParam["content"];
+  Anthropic.Messages.ToolResultBlockParam['content'];
 
-export interface AnthropicAdapter {
-  /** Model invoker using the default model (only available when `model` was provided) */
-  invoker: ModelInvoker<Anthropic.Messages.Message>;
-  /** Create an invoker for a specific model name (for multi-model setups) */
-  createModelInvoker(
-    model: string,
-    maxTokens?: number,
-    promptCache?: AnthropicPromptCacheConfig
-  ): ModelInvoker<Anthropic.Messages.Message>;
-  /**
-   * Create prefixed thread activities for registration on the worker.
-   *
-   * @param scope - Workflow name appended to the adapter prefix.
-   *   Use different scopes for the main agent vs subagents to avoid collisions.
-   *
-   * @example
-   * ```typescript
-   * adapter.createActivities("codingAgent")
-   * // → { anthropicCodingAgentInitializeThread, anthropicCodingAgentAppendHumanMessage, … }
-   *
-   * adapter.createActivities("researchAgent")
-   * // → { anthropicResearchAgentInitializeThread, … }
-   * ```
-   */
-  createActivities<S extends string = "">(scope?: S): AnthropicThreadOps<S>;
-
-  /**
-   * Identity wrapper that types a tool handler for this adapter.
-   * Constrains `toolResponse` to {@link AnthropicToolResponse}.
-   */
-  wrapHandler<TArgs, TResult, TContext extends RouterContext = RouterContext>(
-    handler: (
-      args: TArgs,
-      context: TContext
-    ) => Promise<ToolHandlerResponse<TResult, AnthropicToolResponse>>
-  ): ActivityToolHandler<TArgs, TResult, TContext, AnthropicToolResponse>;
-}
+export type AnthropicAdapter = ThreadAdapter<
+  typeof ADAPTER_ID,
+  AnthropicContent,
+  AnthropicToolResponse
+>;
 
 /**
- * Creates an Anthropic adapter that bundles thread operations and model
- * invocation using the `@anthropic-ai/sdk`.
- *
- * Use `createActivities(scope)` to register scoped thread operations as
- * Temporal activities on the worker. The `invoker` (or invokers created via
- * `createModelInvoker`) should be wrapped with `createRunAgentActivity`.
+ * Creates the Anthropic thread adapter: scoped thread operations to register
+ * as Temporal activities on the worker, and `wrapHandler` for tool handlers.
+ * Model calls go through `createAnthropicModelInvoker`, wrapped with
+ * `createRunAgentActivity`.
  *
  * @example
  * ```typescript
- * import { createAnthropicAdapter } from 'zeitlich/adapters/thread/anthropic';
+ * import {
+ *   createAnthropicAdapter,
+ *   createAnthropicClient,
+ *   createAnthropicModelInvoker,
+ *   resolveAnthropicProvider,
+ * } from 'zeitlich/adapters/thread/anthropic';
  * import { createRunAgentActivity } from 'zeitlich';
- * import Anthropic from '@anthropic-ai/sdk';
  *
- * const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
- * const adapter = createAnthropicAdapter({ redis, client, model: 'claude-sonnet-4-20250514' });
+ * const provider = resolveAnthropicProvider();
+ * const adapter = createAnthropicAdapter({ redis });
+ * const invoker = createAnthropicModelInvoker({
+ *   redis,
+ *   client: createAnthropicClient({ provider }),
+ *   provider,
+ *   model: SONNET,
+ * });
  *
  * export function createActivities(temporalClient: WorkflowClient) {
  *   return {
  *     ...adapter.createActivities("codingAgent"),
- *     ...createRunAgentActivity(temporalClient, adapter.invoker, "codingAgent"),
- *   };
- * }
- * ```
- *
- * @example Multi-agent worker (main + subagent share the adapter)
- * ```typescript
- * export function createActivities(temporalClient: WorkflowClient) {
- *   return {
- *     ...adapter.createActivities("codingAgent"),
- *     ...adapter.createActivities("researchAgent"),
- *     ...createRunAgentActivity(temporalClient, adapter.invoker, "codingAgent"),
- *     ...createRunAgentActivity(
- *       temporalClient,
- *       adapter.createModelInvoker('claude-sonnet-4-20250514'),
- *       "researchAgent",
- *     ),
+ *     ...createRunAgentActivity(temporalClient, invoker, "codingAgent"),
  *   };
  * }
  * ```
  */
 export function createAnthropicAdapter(
-  config: AnthropicAdapterConfig
+  config: AnthropicAdapterConfig,
 ): AnthropicAdapter {
-  const { redis, client } = config;
-
-  // Single source for the adapter's `redis` handle and configured TTL, spread
-  // into every internal thread manager so all of them share one configuration.
-  const base = {
-    redis,
+  return createThreadAdapter({
+    adapterId: ADAPTER_ID,
+    redis: config.redis,
     ...(config.ttlSeconds !== undefined && { ttlSeconds: config.ttlSeconds }),
-  };
-
-  const makeProviderThread = (threadId: string, threadKey?: string) =>
-    createAnthropicThreadManager({
-      ...base,
-      threadId,
-      key: threadKey,
-    });
-
-  const makeTieredBase = (threadId: string, threadKey?: string) =>
-    createTieredThreadManager<StoredMessage>({
-      ...base,
-      threadId,
-      key: threadKey,
-      idOf: storedMessageId,
-      ...(config.coldStore && { coldStore: config.coldStore }),
-    });
-
-  const threadOps: ThreadOps<AnthropicContent> = {
-    async initializeThread(
-      threadId: string,
-      threadKey?: string
-    ): Promise<void> {
-      const thread = makeProviderThread(threadId, threadKey);
-      await thread.initialize();
-    },
-
-    async appendHumanMessage(
-      threadId: string,
-      id: string,
-      content: AnthropicContent,
-      threadKey?: string
-    ): Promise<void> {
-      const thread = makeProviderThread(threadId, threadKey);
-      await thread.appendUserMessage(id, content);
-    },
-
-    async appendSystemMessage(
-      threadId: string,
-      id: string,
-      content: AnthropicSystemContent,
-      threadKey?: string
-    ): Promise<void> {
-      const thread = makeProviderThread(threadId, threadKey);
-      await thread.appendSystemMessage(id, content);
-    },
-
-    async appendToolResult(id: string, cfg: ToolResultConfig): Promise<void> {
-      const { threadId, threadKey, toolCallId, toolName, content } = cfg;
-      const thread = makeProviderThread(threadId, threadKey);
-      await thread.appendToolResult(id, toolCallId, toolName, content);
-    },
-
-    async appendAgentMessage(
-      threadId: string,
-      id: string,
+    ...(config.coldStore && { coldStore: config.coldStore }),
+    ...(config.hooks?.onForkPrepareThread && {
+      onForkPrepareThread: config.hooks.onForkPrepareThread,
+    }),
+    ...(config.hooks?.onForkTransform && {
+      onForkTransform: config.hooks.onForkTransform,
+    }),
+    createManager: createAnthropicThreadManager,
+    idOf: storedMessageId,
+    appendAgentMessage: (
+      thread,
+      id,
       message: Anthropic.Messages.Message,
-      threadKey?: string
-    ): Promise<void> {
-      const thread = makeProviderThread(threadId, threadKey);
-      await thread.appendAssistantMessage(id, message.content);
-    },
-
-    async forkThread(
-      sourceThreadId: string,
-      targetThreadId: string,
-      threadKey?: string
-    ): Promise<void> {
-      const thread = createAnthropicThreadManager({
-        ...base,
-        threadId: sourceThreadId,
-        key: threadKey,
-        hooks: config.hooks,
-      });
-      await thread.fork(targetThreadId);
-    },
-
-    async truncateThread(
-      threadId: string,
-      messageId: string,
-      threadKey?: string
-    ): Promise<void> {
-      const thread = makeProviderThread(threadId, threadKey);
-      await thread.truncateFromId(messageId);
-    },
-
-    async loadThreadState(
-      threadId: string,
-      threadKey?: string
-    ): Promise<LoadedThreadState> {
-      const thread = makeProviderThread(threadId, threadKey);
-      return { adapter: ADAPTER_ID, state: await thread.loadState() };
-    },
-
-    async saveThreadState(
-      threadId: string,
-      state: PersistedThreadState,
-      threadKey?: string
-    ): Promise<void> {
-      const thread = makeProviderThread(threadId, threadKey);
-      await thread.saveState(state);
-    },
-
-    async hydrateThread(threadId: string, threadKey?: string): Promise<void> {
-      if (!config.coldStore) return;
-      await makeTieredBase(threadId, threadKey).hydrate();
-    },
-
-    async flushThread(threadId: string, threadKey?: string): Promise<void> {
-      if (!config.coldStore) return;
-      await makeTieredBase(threadId, threadKey).flush();
-    },
-  };
-
-  function createActivities<S extends string = "">(
-    scope?: S
-  ): AnthropicThreadOps<S> {
-    const prefix = scope
-      ? `${ADAPTER_ID}${scope.charAt(0).toUpperCase()}${scope.slice(1)}`
-      : ADAPTER_ID;
-    const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-    return Object.fromEntries(
-      Object.entries(threadOps).map(([k, v]) => [`${prefix}${cap(k)}`, v])
-    ) as AnthropicThreadOps<S>;
-  }
-
-  const makeInvoker = (
-    model: string,
-    maxTokens?: number,
-    promptCache?: AnthropicPromptCacheConfig
-  ): ModelInvoker<Anthropic.Messages.Message> => {
-    const invokerConfig: AnthropicModelInvokerConfig = {
-      ...base,
-      client,
-      model,
-      ...(maxTokens !== undefined ? { maxTokens } : {}),
-      ...(config.maxTokens !== undefined && maxTokens === undefined
-        ? { maxTokens: config.maxTokens }
-        : {}),
-      ...(promptCache !== undefined
-        ? { promptCache }
-        : config.promptCache !== undefined
-          ? { promptCache: config.promptCache }
-          : {}),
-      hooks: config.hooks,
-    };
-    return createAnthropicModelInvoker(invokerConfig);
-  };
-
-  const invoker: ModelInvoker<Anthropic.Messages.Message> = config.model
-    ? makeInvoker(config.model)
-    : ((() => {
-        throw new Error(
-          "No default model provided to createAnthropicAdapter. " +
-            "Either pass `model` in the config or use `createModelInvoker(model)` instead."
-        );
-      }) as unknown as ModelInvoker<Anthropic.Messages.Message>);
-
-  return {
-    createActivities,
-    invoker,
-    createModelInvoker: makeInvoker,
-    wrapHandler: (handler) => handler,
-  };
+      createdAt,
+    ) =>
+      thread.appendAssistantMessage(
+        id,
+        message.content,
+        createdAt ? { createdAt } : undefined,
+      ),
+  });
 }

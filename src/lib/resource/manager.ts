@@ -1,4 +1,4 @@
-import type { ManagedResource, ResourceCapability } from "./types";
+import type { ManagedResource, ResourceCapability } from './types.ts';
 
 /**
  * Capability-gated method names shared by every resource provider, paired with
@@ -12,12 +12,12 @@ export const CAP_METHOD_TO_CAPABILITY: ReadonlyArray<{
   method: string;
   capability: ResourceCapability;
 }> = [
-  { method: "pause", capability: "pause" },
-  { method: "resume", capability: "resume" },
-  { method: "snapshot", capability: "snapshot" },
-  { method: "deleteSnapshot", capability: "snapshot" },
-  { method: "restore", capability: "restore" },
-  { method: "fork", capability: "fork" },
+  { method: 'pause', capability: 'pause' },
+  { method: 'resume', capability: 'resume' },
+  { method: 'snapshot', capability: 'snapshot' },
+  { method: 'deleteSnapshot', capability: 'snapshot' },
+  { method: 'restore', capability: 'restore' },
+  { method: 'fork', capability: 'fork' },
 ];
 
 /**
@@ -42,22 +42,22 @@ export function assertCapabilityRuntimeConsistency(provider: {
   const supported = provider.supportedCapabilities;
   const probe = provider as unknown as Record<string, unknown>;
   for (const { method, capability } of CAP_METHOD_TO_CAPABILITY) {
-    const hasMethod = typeof probe[method] === "function";
+    const hasMethod = typeof probe[method] === 'function';
     const declaresCap = supported.has(capability);
     if (hasMethod && !declaresCap) {
       throw new Error(
         `Resource provider "${provider.id}" implements ${method}() but ` +
           `does not list "${capability}" in supportedCapabilities. ` +
           `Add the capability to the provider's runtime set so activities ` +
-          `for it can be registered.`
+          'for it can be registered.',
       );
     }
     if (declaresCap && !hasMethod) {
       throw new Error(
         `Resource provider "${provider.id}" lists "${capability}" in ` +
           `supportedCapabilities but does not implement ${method}(). ` +
-          `Either add the method to the provider or remove the capability ` +
-          `from supportedCapabilities.`
+          'Either add the method to the provider or remove the capability ' +
+          'from supportedCapabilities.',
       );
     }
   }
@@ -95,7 +95,7 @@ export interface ResourceManagerHooks<
    */
   onPreCreate?: (
     options: TOptions,
-    ctx: TCtx
+    ctx: TCtx,
   ) => Promise<PreCreateHookResult<TOptions> | undefined>;
 
   /**

@@ -1,6 +1,6 @@
-import type { ActivityToolHandler } from "../../lib/tool-router";
-import type { SandboxContext } from "../../lib/tool-router/with-sandbox";
-import type { FileWriteArgs } from "./tool";
+import type { ActivityToolHandler } from '../../lib/tool-router/index.ts';
+import type { SandboxContext } from '../../lib/tool-router/with-sandbox.ts';
+import type { FileWriteArgs } from './tool.ts';
 
 export interface WriteFileResult {
   path: string;
@@ -22,7 +22,7 @@ export const writeFileHandler: ActivityToolHandler<
   const { file_path, content } = args;
 
   try {
-    const lastSlash = file_path.lastIndexOf("/");
+    const lastSlash = file_path.lastIndexOf('/');
     if (lastSlash > 0) {
       const dir = file_path.slice(0, lastSlash);
       const dirExists = await fs.exists(dir);
@@ -38,7 +38,7 @@ export const writeFileHandler: ActivityToolHandler<
       data: { path: file_path, success: true },
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Unknown error";
+    const message = error instanceof Error ? error.message : 'Unknown error';
     return {
       toolResponse: `Error writing file "${file_path}": ${message}`,
       data: { path: file_path, success: false },

@@ -1,11 +1,11 @@
-import type { Sandbox as DaytonaSdkSandbox } from "@daytonaio/sdk";
+import type { Sandbox as DaytonaSdkSandbox } from '@daytonaio/sdk';
 import type {
   SandboxFileSystem,
   DirentEntry,
   FileStat,
-} from "../../../lib/sandbox/types";
-import { SandboxNotSupportedError } from "../../../lib/sandbox/types";
-import { posix } from "node:path";
+} from '../../../lib/sandbox/types.ts';
+import { SandboxNotSupportedError } from '../../../lib/sandbox/types.ts';
+import { posix } from 'node:path';
 
 /**
  * {@link SandboxFileSystem} backed by a Daytona SDK sandbox.
@@ -17,11 +17,12 @@ import { posix } from "node:path";
 export class DaytonaSandboxFileSystem implements SandboxFileSystem {
   readonly workspaceBase: string;
 
-  constructor(
-    private sandbox: DaytonaSdkSandbox,
-    workspaceBase = "/home/daytona"
-  ) {
-    this.workspaceBase = posix.resolve("/", workspaceBase);
+  private sandbox: DaytonaSdkSandbox;
+
+  constructor(sandbox: DaytonaSdkSandbox, workspaceBase = '/home/daytona') {
+    this.sandbox = sandbox;
+
+    this.workspaceBase = posix.resolve('/', workspaceBase);
   }
 
   private normalisePath(path: string): string {
@@ -29,7 +30,7 @@ export class DaytonaSandboxFileSystem implements SandboxFileSystem {
   }
 
   private async ensureParentDirs(absolutePaths: string[]): Promise<void> {
-    const prefix = this.workspaceBase === "/" ? "/" : `${this.workspaceBase}/`;
+    const prefix = this.workspaceBase === '/' ? '/' : `${this.workspaceBase}/`;
     const dirs = new Set<string>();
     for (const p of absolutePaths) {
       let dir = posix.dirname(p);
@@ -39,11 +40,11 @@ export class DaytonaSandboxFileSystem implements SandboxFileSystem {
       }
     }
     const sorted = [...dirs].sort(
-      (a, b) => a.split("/").length - b.split("/").length
+      (a, b) => a.split('/').length - b.split('/').length,
     );
     for (const dir of sorted) {
       try {
-        await this.sandbox.fs.createFolder(dir, "755");
+        await this.sandbox.fs.createFolder(dir, '755');
       } catch {
         // Folder already exists — Daytona's createFolder throws in that case.
       }
@@ -53,7 +54,7 @@ export class DaytonaSandboxFileSystem implements SandboxFileSystem {
   async readFile(path: string): Promise<string> {
     const norm = this.normalisePath(path);
     const buf = await this.sandbox.fs.downloadFile(norm);
-    return buf.toString("utf-8");
+    return buf.toString('utf-8');
   }
 
   async readFileBuffer(path: string): Promise<Uint8Array> {
@@ -65,15 +66,15 @@ export class DaytonaSandboxFileSystem implements SandboxFileSystem {
   async writeFile(path: string, content: string | Uint8Array): Promise<void> {
     const norm = this.normalisePath(path);
     const buf =
-      typeof content === "string"
-        ? Buffer.from(content, "utf-8")
+      typeof content === 'string'
+        ? Buffer.from(content, 'utf-8')
         : Buffer.from(content);
     await this.ensureParentDirs([norm]);
     await this.sandbox.fs.uploadFile(buf, norm);
   }
 
   async writeFiles(
-    files: { path: string; content: string | Uint8Array }[]
+    files: { path: string; content: string | Uint8Array }[],
   ): Promise<void> {
     const uploads = files.map((f) => ({
       source: Buffer.from(f.content),
@@ -93,7 +94,7 @@ export class DaytonaSandboxFileSystem implements SandboxFileSystem {
     }
 
     const addition =
-      typeof content === "string" ? Buffer.from(content, "utf-8") : content;
+      typeof content === 'string' ? Buffer.from(content, 'utf-8') : content;
     const merged = Buffer.concat([existing, Buffer.from(addition)]);
     await this.sandbox.fs.uploadFile(merged, norm);
   }
@@ -122,7 +123,7 @@ export class DaytonaSandboxFileSystem implements SandboxFileSystem {
 
   async mkdir(path: string, _options?: { recursive?: boolean }): Promise<void> {
     const norm = this.normalisePath(path);
-    await this.sandbox.fs.createFolder(norm, "755");
+    await this.sandbox.fs.createFolder(norm, '755');
   }
 
   async readdir(path: string): Promise<string[]> {
@@ -144,7 +145,7 @@ export class DaytonaSandboxFileSystem implements SandboxFileSystem {
 
   async rm(
     path: string,
-    options?: { recursive?: boolean; force?: boolean }
+    options?: { recursive?: boolean; force?: boolean },
   ): Promise<void> {
     const norm = this.normalisePath(path);
     try {
@@ -157,7 +158,7 @@ export class DaytonaSandboxFileSystem implements SandboxFileSystem {
   async cp(
     src: string,
     dest: string,
-    options?: { recursive?: boolean }
+    options?: { recursive?: boolean },
   ): Promise<void> {
     const normSrc = this.normalisePath(src);
     const normDest = this.normalisePath(dest);
@@ -167,11 +168,11 @@ export class DaytonaSandboxFileSystem implements SandboxFileSystem {
         throw new Error(`EISDIR: is a directory (use recursive): ${src}`);
       }
       await this.sandbox.process.executeCommand(
-        `cp -r "${normSrc}" "${normDest}"`
+        `cp -r "${normSrc}" "${normDest}"`,
       );
     } else {
       await this.sandbox.process.executeCommand(
-        `cp "${normSrc}" "${normDest}"`
+        `cp "${normSrc}" "${normDest}"`,
       );
     }
   }
@@ -183,7 +184,7 @@ export class DaytonaSandboxFileSystem implements SandboxFileSystem {
   }
 
   async readlink(_path: string): Promise<string> {
-    throw new SandboxNotSupportedError("readlink");
+    throw new SandboxNotSupportedError('readlink');
   }
 
   resolvePath(base: string, path: string): string {

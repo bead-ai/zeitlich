@@ -1,6 +1,6 @@
-import type { ActivityToolHandler } from "../../lib/tool-router";
-import type { SandboxContext } from "../../lib/tool-router/with-sandbox";
-import type { FileReadArgs } from "./tool";
+import type { ActivityToolHandler } from '../../lib/tool-router/index.ts';
+import type { SandboxContext } from '../../lib/tool-router/with-sandbox.ts';
+import type { FileReadArgs } from './tool.ts';
 
 export interface ReadFileResult {
   path: string;
@@ -32,7 +32,7 @@ export const readFileHandler: ActivityToolHandler<
     }
 
     const raw = await fs.readFile(path);
-    const lines = raw.split("\n");
+    const lines = raw.split('\n');
     const totalLines = lines.length;
 
     if (offset !== undefined || limit !== undefined) {
@@ -41,7 +41,7 @@ export const readFileHandler: ActivityToolHandler<
       const slice = lines.slice(start, end);
       const numbered = slice
         .map((line, i) => `${String(start + i + 1).padStart(6)}|${line}`)
-        .join("\n");
+        .join('\n');
 
       return {
         toolResponse: numbered,
@@ -51,14 +51,14 @@ export const readFileHandler: ActivityToolHandler<
 
     const numbered = lines
       .map((line, i) => `${String(i + 1).padStart(6)}|${line}`)
-      .join("\n");
+      .join('\n');
 
     return {
       toolResponse: numbered,
       data: { path, content: numbered, totalLines },
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Unknown error";
+    const message = error instanceof Error ? error.message : 'Unknown error';
     return {
       toolResponse: `Error reading file "${path}": ${message}`,
       data: null,

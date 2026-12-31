@@ -1,5 +1,5 @@
-import type { RouterContext } from "../tool-router/types";
-import type { VirtualFileSystem } from "./filesystem";
+import type { RouterContext } from '../tool-router/types.ts';
+import type { VirtualFileSystem } from './filesystem.ts';
 
 // ============================================================================
 // File Entry
@@ -19,6 +19,12 @@ export interface FileEntry<TMeta = FileEntryMetadata> {
   size: number;
   /** ISO-8601 date string (JSON-safe) */
   mtime: string;
+  /**
+   * Names the stored content: it changes whenever the content does, and
+   * nothing else changes it. When two snapshots of a file both carry one,
+   * change notices compare it alone, not `mtime` and `size`.
+   */
+  version?: string;
   metadata: TMeta;
   /**
    * Optional inline content carried directly on the entry. When present the
@@ -28,9 +34,8 @@ export interface FileEntry<TMeta = FileEntryMetadata> {
    *
    * Use this for files that exist purely in workflow state and have no
    * backing in the consumer's data layer (e.g. skill resources bundled at
-   * session creation time). Because the content travels with the entry,
-   * any tool handler that constructs a `VirtualFileSystem` from `fileTree`
-   * sees the same content — no separate `inlineFiles` plumbing required.
+   * session creation time). The content travels with the entry, so any tool
+   * handler that builds a `VirtualFileSystem` from `fileTree` can read it.
    *
    * Read-only: entries with `inlineContent` reject in-place mutations
    * (`writeFile`, `appendFile`, `rm`, `mv` of the entry, `cp` over the
@@ -41,24 +46,8 @@ export interface FileEntry<TMeta = FileEntryMetadata> {
   inlineContent?: string;
 }
 
-// ============================================================================
-// Virtual File Tree
-// ============================================================================
-
-/**
- * Flat list of file entries.
- * Directories are inferred from file paths at runtime.
- */
+/** Flat list of file entries; directories are inferred from the paths. */
 export type VirtualFileTree<TMeta = FileEntryMetadata> = FileEntry<TMeta>[];
-
-// ============================================================================
-// Tree Mutations
-// ============================================================================
-
-export type TreeMutation<TMeta = FileEntryMetadata> =
-  | { type: "add"; entry: FileEntry<TMeta> }
-  | { type: "remove"; path: string }
-  | { type: "update"; path: string; entry: Partial<FileEntry<TMeta>> };
 
 // ============================================================================
 // Resolver
@@ -73,19 +62,21 @@ export type TreeMutation<TMeta = FileEntryMetadata> =
  * Generic over `TMeta` so resolved entries carry typed metadata.
  */
 export interface FileResolver<TCtx = unknown, TMeta = FileEntryMetadata> {
+  /** One entry per path, and one per id. */
   resolveEntries(ctx: TCtx): Promise<FileEntry<TMeta>[]>;
   readFile(id: string, ctx: TCtx, metadata: TMeta): Promise<string>;
   readFileBuffer(id: string, ctx: TCtx, metadata: TMeta): Promise<Uint8Array>;
+  /** Resolves to the version the write stored, for a resolver that keeps them. */
   writeFile(
     id: string,
     content: string | Uint8Array,
     ctx: TCtx,
-    metadata: TMeta
-  ): Promise<void>;
+    metadata: TMeta,
+  ): Promise<{ version?: string }>;
   createFile(
     path: string,
     content: string | Uint8Array,
-    ctx: TCtx
+    ctx: TCtx,
   ): Promise<FileEntry<TMeta>>;
   deleteFile(id: string, ctx: TCtx, metadata: TMeta): Promise<void>;
 }
@@ -94,12 +85,7 @@ export interface FileResolver<TCtx = unknown, TMeta = FileEntryMetadata> {
 // VirtualFsOps — workflow-side activity interface
 // ============================================================================
 
-/**
- * Workflow-side operations for the virtual filesystem.
- *
- * Unlike {@link SandboxOps}, this only exposes what is actually needed:
- * resolving the initial file tree from the consumer's data layer.
- */
+/** The session's `virtualFs.ops`: how the workflow resolves its file tree. */
 export interface VirtualFsOps<TCtx = unknown, TMeta = FileEntryMetadata> {
   resolveFileTree(ctx: TCtx): Promise<{
     fileTree: FileEntry<TMeta>[];
@@ -120,40 +106,29 @@ export type PrefixedVirtualFsOps<
   TCtx = unknown,
   TMeta = FileEntryMetadata,
 > = {
-  [K in keyof VirtualFsOps<
-    TCtx,
-    TMeta
-  > as `virtualFs${Capitalize<TPrefix>}${Capitalize<K & string>}`]: VirtualFsOps<
-    TCtx,
-    TMeta
-  >[K];
+  [
+    K in keyof VirtualFsOps<
+      TCtx,
+      TMeta
+    > as `virtualFs${Capitalize<TPrefix>}${Capitalize<K & string>}`
+  ]: VirtualFsOps<TCtx, TMeta>[K];
 };
 
 // ============================================================================
 // Workflow State Shape
 // ============================================================================
 
-/**
- * The portion of workflow `AgentState` that the virtual filesystem reads via
- * {@link queryParentWorkflowState}. Populated automatically by the session
- * when `virtualFs` config is provided.
- */
+/** The part of the workflow's `AgentState` an activity's virtual filesystem is built from. */
 export interface VirtualFsState<TCtx = unknown, TMeta = FileEntryMetadata> {
   fileTree: FileEntry<TMeta>[];
   virtualFsCtx: TCtx;
-  /** In-memory file contents keyed by path, bypassing the resolver (e.g. skill resources). */
-  inlineFiles?: Record<string, string>;
 }
 
 // ============================================================================
 // Handler Context
 // ============================================================================
 
-/**
- * Extended router context injected by {@link withVirtualFs}.
- * Guarantees a live (ephemeral) virtual filesystem built from the workflow
- * file tree.
- */
+/** The router context a handler wrapped by `bindVirtualFs(...).wrap` is given. */
 export interface VirtualFsContext<
   TCtx = unknown,
   TMeta = FileEntryMetadata,

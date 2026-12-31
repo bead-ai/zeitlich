@@ -18,22 +18,22 @@
  * const threadOps = proxyLangChainThreadOps("customScope");
  * ```
  */
-import { type ActivityInterfaceFor } from "@temporalio/workflow";
-import type { ThreadOps } from "../../../lib/session/types";
-import type { LangChainContent } from "./thread-manager";
-import { createThreadOpsProxy } from "../../../lib/thread/proxy";
-import { ADAPTER_ID } from "./adapter-id";
+import { type ActivityInterfaceFor } from '@temporalio/workflow';
+import type { ThreadOps } from '../../../lib/session/types.ts';
+import type { LangChainContent } from './thread-manager.ts';
+import { createThreadOpsProxy } from '../../../lib/thread/proxy.ts';
+import { ADAPTER_ID } from './adapter-id.ts';
 
-export { ADAPTER_ID, type AdapterId } from "./adapter-id";
-export type { ThreadOpsProxyOptions } from "../../../lib/thread/proxy";
+export { ADAPTER_ID, type AdapterId } from './adapter-id.ts';
+export type { ThreadOpsProxyOptions } from '../../../lib/thread/proxy.ts';
 
 export function proxyLangChainThreadOps(
   scope?: string,
-  options?: Parameters<typeof createThreadOpsProxy>[2]
+  options?: Parameters<typeof createThreadOpsProxy>[2],
 ): ActivityInterfaceFor<ThreadOps<LangChainContent>> {
   return createThreadOpsProxy(
     ADAPTER_ID,
     scope,
-    options
+    options,
   ) as ActivityInterfaceFor<ThreadOps<LangChainContent>>;
 }

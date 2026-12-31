@@ -1,8 +1,9 @@
-import { z } from "zod";
-import type { ToolDefinition } from "../../lib/tool-router";
+import type { ToolDefinition } from '../../lib/tool-router/index.ts';
+
+import { z } from 'zod';
 
 export const grepTool = {
-  name: "Grep" as const,
+  name: 'Grep' as const,
   description: `Search file contents for a pattern within the available file system.
 
 Usage:
@@ -18,15 +19,15 @@ Examples:
   schema: z.object({
     pattern: z
       .string()
-      .describe("Regex pattern to search for in file contents"),
+      .describe('Regex pattern to search for in file contents'),
     ignoreCase: z
       .boolean()
       .optional()
-      .describe("Case-insensitive search (default: false)"),
+      .describe('Case-insensitive search (default: false)'),
     maxMatches: z
       .number()
       .optional()
-      .describe("Maximum number of matches to return (default: 50)"),
+      .describe('Maximum number of matches to return (default: 50)'),
     includePatterns: z
       .array(z.string())
       .optional()
@@ -38,9 +39,8 @@ Examples:
     contextLines: z
       .number()
       .optional()
-      .describe("Number of context lines to show around matches"),
+      .describe('Number of context lines to show around matches'),
   }),
-  strict: true,
 } satisfies ToolDefinition;
 
 export type GrepArgs = z.infer<typeof grepTool.schema>;

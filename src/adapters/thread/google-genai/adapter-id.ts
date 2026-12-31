@@ -10,7 +10,7 @@
  * consumers can use the exact same literal the adapter uses internally,
  * typed as the narrow string literal `"googleGenAI"`.
  */
-export const ADAPTER_ID = "googleGenAI" as const;
+export const ADAPTER_ID = 'googleGenAI' as const;
 
 /** Narrow string-literal type for {@link ADAPTER_ID}. */
 export type AdapterId = typeof ADAPTER_ID;

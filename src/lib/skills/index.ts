@@ -1,6 +1,4 @@
-export type { Skill, SkillMetadata, SkillProvider } from "./types";
-export { parseSkillFile } from "./parse";
-export { createReadSkillTool, READ_SKILL_TOOL_NAME } from "./tool";
-export type { ReadSkillArgs } from "./tool";
-export { createReadSkillHandler } from "./handler";
-export { buildSkillRegistration } from "./register";
+export { createReadSkillHandler } from './handler.ts';
+export { parseSkillFile } from './parse.ts';
+export type { ReadSkillArgs } from './tool.ts';
+export { createReadSkillTool } from './tool.ts';

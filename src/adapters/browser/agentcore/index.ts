@@ -4,24 +4,29 @@ import {
   ResourceNotFoundException,
   StartBrowserSessionCommand,
   StopBrowserSessionCommand,
-} from "@aws-sdk/client-bedrock-agentcore";
-import { SignatureV4 } from "@aws-sdk/signature-v4";
-import { Sha256 } from "@aws-crypto/sha256-js";
-import type { AwsCredentialIdentity, HttpRequest, Provider } from "@aws-sdk/types";
+} from '@aws-sdk/client-bedrock-agentcore';
+import { SignatureV4 } from '@aws-sdk/signature-v4';
+import { Sha256 } from '@aws-crypto/sha256-js';
+import type {
+  AwsCredentialIdentity,
+  HttpRequest,
+  Provider,
+} from '@aws-sdk/types';
+import { toApplicationFailure } from '../../../errors-temporal/index.ts';
 import type {
   BrowserConnection,
   BrowserSession,
   BrowserSessionCreateResult,
   BrowserSessionProvider,
-} from "../../../lib/browser/types";
-import { ResourceNotFoundError } from "../../../lib/resource/types";
+} from '../../../lib/browser/types.ts';
+import { ResourceNotFoundError } from '../../../lib/resource/types.ts';
 import type {
   AgentCoreBrowserConfig,
   AgentCoreBrowserCreateOptions,
   AgentCoreBrowserSession,
-} from "./types";
+} from './types.ts';
 
-const DEFAULT_BROWSER_IDENTIFIER = "aws.browser.v1";
+const DEFAULT_BROWSER_IDENTIFIER = 'aws.browser.v1';
 
 /**
  * Builds the SigV4-signed CDP WebSocket connection for an AgentCore browser
@@ -39,15 +44,15 @@ async function signAutomationConnection(args: {
   const url = `wss://${host}${path}`;
 
   const signer = new SignatureV4({
-    service: "bedrock-agentcore",
+    service: 'bedrock-agentcore',
     region: args.region,
     credentials: args.credentials,
     sha256: Sha256,
   });
 
   const request: HttpRequest = {
-    method: "GET",
-    protocol: "wss:",
+    method: 'GET',
+    protocol: 'wss:',
     hostname: host,
     path,
     headers: { host },
@@ -57,7 +62,7 @@ async function signAutomationConnection(args: {
   const signed = await signer.sign(request);
   const headers: Record<string, string> = {};
   for (const [key, value] of Object.entries(signed.headers)) {
-    if (typeof value === "string") headers[key] = value;
+    if (typeof value === 'string') headers[key] = value;
   }
   return { url, headers };
 }
@@ -67,12 +72,22 @@ async function signAutomationConnection(args: {
 // ============================================================================
 
 class AgentCoreBrowserSessionImpl implements BrowserSession {
+  readonly id: string;
+  private readonly client: BedrockAgentCoreClient;
+  private readonly region: string;
+  private readonly browserIdentifier: string;
+
   constructor(
-    readonly id: string,
-    private readonly client: BedrockAgentCoreClient,
-    private readonly region: string,
-    private readonly browserIdentifier: string
-  ) {}
+    id: string,
+    client: BedrockAgentCoreClient,
+    region: string,
+    browserIdentifier: string,
+  ) {
+    this.id = id;
+    this.client = client;
+    this.region = region;
+    this.browserIdentifier = browserIdentifier;
+  }
 
   async getConnection(): Promise<BrowserConnection> {
     return signAutomationConnection({
@@ -89,7 +104,7 @@ class AgentCoreBrowserSessionImpl implements BrowserSession {
         new StopBrowserSessionCommand({
           browserIdentifier: this.browserIdentifier,
           sessionId: this.id,
-        })
+        }),
       );
     } catch (err) {
       if (!(err instanceof ResourceNotFoundException)) throw err;
@@ -119,14 +134,11 @@ class AgentCoreBrowserSessionImpl implements BrowserSession {
  * const manager = new BrowserSessionManager(provider);
  * ```
  */
-export class AgentCoreBrowserProvider
-  implements
-    BrowserSessionProvider<
-      AgentCoreBrowserCreateOptions,
-      AgentCoreBrowserSession
-    >
-{
-  readonly id = "agentcoreBrowser";
+export class AgentCoreBrowserProvider implements BrowserSessionProvider<
+  AgentCoreBrowserCreateOptions,
+  AgentCoreBrowserSession
+> {
+  readonly id = 'agentcoreBrowser';
   readonly supportedCapabilities: ReadonlySet<never> = new Set<never>();
 
   private readonly client: BedrockAgentCoreClient;
@@ -147,7 +159,7 @@ export class AgentCoreBrowserProvider
   }
 
   async create(
-    options?: AgentCoreBrowserCreateOptions
+    options?: AgentCoreBrowserCreateOptions,
   ): Promise<BrowserSessionCreateResult> {
     const browserIdentifier =
       options?.browserIdentifier ?? this.defaultBrowserIdentifier;
@@ -159,18 +171,18 @@ export class AgentCoreBrowserProvider
         browserIdentifier,
         ...(options?.name && { name: options.name }),
         ...(sessionTimeoutSeconds !== undefined && { sessionTimeoutSeconds }),
-      })
+      }),
     );
 
     if (!response.sessionId) {
-      throw new Error("AgentCore StartBrowserSession returned no sessionId");
+      throw new Error('AgentCore StartBrowserSession returned no sessionId');
     }
 
     const session = new AgentCoreBrowserSessionImpl(
       response.sessionId,
       this.client,
       this.region,
-      browserIdentifier
+      browserIdentifier,
     );
     return { session };
   }
@@ -181,11 +193,11 @@ export class AgentCoreBrowserProvider
         new GetBrowserSessionCommand({
           browserIdentifier: this.defaultBrowserIdentifier,
           sessionId,
-        })
+        }),
       );
     } catch (err) {
       if (err instanceof ResourceNotFoundException) {
-        throw new ResourceNotFoundError(sessionId);
+        throw toApplicationFailure(new ResourceNotFoundError(sessionId));
       }
       throw err;
     }
@@ -193,7 +205,7 @@ export class AgentCoreBrowserProvider
       sessionId,
       this.client,
       this.region,
-      this.defaultBrowserIdentifier
+      this.defaultBrowserIdentifier,
     );
   }
 
@@ -203,7 +215,7 @@ export class AgentCoreBrowserProvider
         new StopBrowserSessionCommand({
           browserIdentifier: this.defaultBrowserIdentifier,
           sessionId,
-        })
+        }),
       );
     } catch (err) {
       if (!(err instanceof ResourceNotFoundException)) throw err;
@@ -217,4 +229,4 @@ export type {
   AgentCoreBrowserConfig,
   AgentCoreBrowserCreateOptions,
   AgentCoreBrowserSession,
-} from "./types";
+} from './types.ts';

@@ -1,11 +1,17 @@
-export { createSession } from "./session";
-
+export type { FileChangesConfig } from './file-changes.ts';
+export { createSession } from './session.ts';
 export type {
-  ThreadOps,
+  AppendHumanMessageOptions,
+  ForkedThread,
+  MessageDelivery,
   PrefixedThreadOps,
   ScopedPrefix,
+  SendMessageOptions,
   SessionConfig,
   SessionRequiredCaps,
   SessionResult,
+  SidecarConfig,
+  StopOptions,
+  ThreadOps,
   ZeitlichSession,
-} from "./types";
+} from './types.ts';
