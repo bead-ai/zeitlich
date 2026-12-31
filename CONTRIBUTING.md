@@ -112,6 +112,8 @@ This project uses [Conventional Commits](https://www.conventionalcommits.org/) f
 
 Example: `feat: add support for streaming tool responses`
 
+When a PR is squash-merged, its title becomes the commit message (or the commit title, if the PR has a single commit), so give both a prefix. A change without one is left out of the changelog and does not start a release. See [RELEASING.md](./RELEASING.md).
+
 ## Code Style
 
 - **Formatter**: Prettier (single quotes, semicolons, 2-space indent, trailing commas)

@@ -1,50 +1,24 @@
 # Release Process
 
-This project uses [release-please](https://github.com/googleapis/release-please) to manage releases locally.
+Releases run in GitHub Actions with [release-please](https://github.com/googleapis/release-please). The only manual step is merging the release PR.
 
-## Prerequisites
+1. Merge changes to `main` with [conventional commit](#conventional-commits) titles.
+2. The [Release workflow](.github/workflows/release.yml) runs all checks, then opens a release PR, or updates the open one. The PR holds the next version and its changelog.
+3. When you want to release, squash-merge that PR.
+4. The workflow runs the checks again, tags the commit, creates the GitHub Release and publishes to npm.
 
-1. Install GitHub CLI: `brew install gh`
-2. Authenticate: `gh auth login`
-3. Set your GitHub token: `export GITHUB_TOKEN=$(gh auth token)`
+Checks do not start on the release PR itself, because GitHub does not run workflows for PRs opened with the workflow's own token. The same code is checked on `main` before the PR is updated and again before anything is published.
 
-## Release Steps
+## Version Numbers
 
-### Step 1: Create Release PR
+Until 1.0.0, release-please picks the version like this:
 
-```bash
-export GITHUB_TOKEN=$(gh auth token)
-npm run release:pr
-```
+| Change                                    | Example           |
+| ----------------------------------------- | ----------------- |
+| Breaking (`feat!:` or `BREAKING CHANGE:`) | `0.3.1` → `0.4.0` |
+| Anything else that is released            | `0.3.1` → `0.3.2` |
 
-This creates a PR that:
-
-- Bumps version in `package.json`
-- Updates `CHANGELOG.md` from conventional commits
-
-### Step 2: Review & Merge
-
-Go to https://github.com/bead-ai/zeitlich/pulls and merge the release PR.
-
-### Step 3: Pull Changes
-
-```bash
-git pull
-```
-
-### Step 4: Publish Release
-
-```bash
-export GITHUB_TOKEN=$(gh auth token)
-npm run release:publish
-```
-
-This runs two steps, **in this exact order**:
-
-1. `release:github` — creates the git tag, creates the GitHub Release, and **flips the release PR's label from `autorelease: pending` to `autorelease: tagged`** (release-please uses this label to decide whether the previous release is complete).
-2. `release:npm` — builds and publishes to npm.
-
-> ⚠️ **Never run `npm publish` or `npm run release:npm` standalone.** Skipping `release:github` leaves the release PR labeled `autorelease: pending`, which blocks the next `release:pr` with `⚠ There are untagged, merged release PRs outstanding - aborting`. See [Troubleshooting](#troubleshooting).
+To force a version, put a `Release-As: X.Y.Z` line at the end of a commit message on `main`. This is also how to release 1.0.0.
 
 ## Conventional Commits
 
@@ -61,24 +35,51 @@ Use these prefixes for automatic changelog generation:
 | `test:`     | Tests                   | ❌ Hidden          |
 | `ci:`       | CI changes              | ❌ Hidden          |
 
-## Quick Reference
+## One-time Setup
 
-```bash
-# Full release flow
-export GITHUB_TOKEN=$(gh auth token)
-npm run release:pr          # Step 1: Create PR
-# ... merge PR on GitHub ... # Step 2: Merge
-git pull                     # Step 3: Pull
-npm run release:publish      # Step 4: Publish (NEVER release:npm alone)
-```
+A repository admin and an owner of the npm package do this once:
+
+1. **GitHub → Settings → Actions → General:** turn on "Allow GitHub Actions to create and approve pull requests".
+2. **GitHub → Settings → Environments:** create `npm`, and under "Deployment branches and tags" allow only `main`. Without this, anyone who can push a branch could publish.
+3. **npmjs.com → zeitlich → Settings → Trusted publishing:** add a GitHub Actions publisher with these exact values, and allow `npm publish`:
+
+   | Field             | Value         |
+   | ----------------- | ------------- |
+   | Organization      | `bead-ai`     |
+   | Repository        | `zeitlich`    |
+   | Workflow filename | `release.yml` |
+   | Environment       | `npm`         |
+
+   npm drops a new publisher that has not published within 2 days, so add it just before merging a release PR.
+
+4. After the first successful publish, under "Publishing access", choose "Require two-factor authentication and disallow tokens", and revoke old publish tokens.
 
 ## Troubleshooting
 
+### The publish job failed
+
+The tag and GitHub Release exist, but the version is not on npm. Fix the cause, then use "Re-run failed jobs" on that workflow run. Do not re-run all jobs: the release already exists, so the publish job would be skipped.
+
+`E404` or a login error usually means that the trusted publisher expired or does not match the values above.
+
+If the run cannot be repeated, publish from your machine, logged in to npm as an owner:
+
+```bash
+git fetch --tags
+git checkout vX.Y.Z
+npm ci
+npm run release:npm
+```
+
+### No release PR appeared
+
+Nothing releasable was merged: `chore:`, `test:` and `ci:` commits, and commits without a prefix, do not start a release. If the workflow run itself failed, fix that and run it again.
+
 ### `⚠ There are untagged, merged release PRs outstanding - aborting`
 
-The previous release PR was merged but release-please never flipped its label to `autorelease: tagged` — usually because `release:github` was skipped (e.g. someone ran `npm publish` or `release:npm` on its own). release-please refuses to cut a new release PR until state is consistent.
+The previous release PR was merged but release-please never flipped its label to `autorelease: tagged` — usually because the release was finished by hand. release-please refuses to cut a new release PR until state is consistent.
 
-Recover by completing the missed `release:github` work manually for the last released version `X.Y.Z`:
+Recover by completing the missed work manually for the last released version `X.Y.Z`:
 
 ```bash
 # 1. Find the merge commit of the merged-but-untagged release PR
@@ -96,20 +97,8 @@ gh pr edit <PR#> \
   --remove-label "autorelease: pending" \
   --add-label "autorelease: tagged"
 
-# 5. Re-run Step 1
-npm run release:pr
+# 5. Run the Release workflow again
+gh workflow run release.yml
 ```
 
 All four steps are required — release-please keys off the **label**, not the tag.
-
-### Forcing a specific version (e.g. patch instead of minor)
-
-Pre-1.0, release-please treats `feat:` commits as a minor bump (`0.2.x → 0.3.0`). To pin the next release to a specific version, land an empty commit on `main` with a `Release-As:` trailer **before** running `release:pr`:
-
-```bash
-git commit --allow-empty -m "chore: release X.Y.Z
-
-Release-As: X.Y.Z"
-git push origin main
-npm run release:pr
-```
