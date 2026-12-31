@@ -35,6 +35,8 @@ The unit tests need neither Redis nor Temporal. The integration tests start a Te
 
 A pre-commit hook runs `lint` and `typecheck` automatically via Husky.
 
+Two TypeScript versions are installed. `tsc` is TypeScript 7, from `@typescript/native`. The `typescript` package is an alias for TypeScript 6, whose compiler API ESLint and tsup still need.
+
 ## Project Structure
 
 ```
