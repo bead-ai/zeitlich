@@ -30,6 +30,7 @@ jobs:
       - run: npm test
       # On CI the build also checks the package with publint and attw.
       - run: npm run build
+      - run: npm run check:install
 
   integration:
     runs-on: ubuntu-latest

@@ -19,6 +19,9 @@ import * as tsResults from 'ts-results';
  * default import leaves the workflow bundle reading `undefined.Ok` as soon as
  * it loads this module.
  *
+ * Its UMD build also requires `tslib` without declaring it, which is why
+ * `package.json` lists `tslib` as a dependency.
+ *
  * The key is held in a variable so webpack cannot link the probe statically and
  * warn about the export it is deliberately testing for.
  */

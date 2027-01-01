@@ -35,7 +35,7 @@ The unit tests need neither Redis nor Temporal. The integration tests start a Te
 
 A pre-commit hook runs `lint`, `format:check` and `typecheck` automatically via Husky.
 
-The build uses [tsdown](https://tsdown.dev). On CI it also checks the packed exports and their types with publint and Are The Types Wrong; run `CI=true npm run build` to do the same locally.
+The build uses [tsdown](https://tsdown.dev). On CI it also checks the packed exports and their types with publint and Are The Types Wrong; run `CI=true npm run build` to do the same locally. `npm run check:install` then installs the built package on its own and loads each entry, which finds dependencies missing from `package.json`.
 
 ## Project Structure
 
