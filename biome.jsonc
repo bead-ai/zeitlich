@@ -1,0 +1,61 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  // release-please writes the changelog.
+  "files": { "includes": ["**", "!CHANGELOG.md"] },
+  "formatter": { "indentStyle": "space" },
+  "markdown": { "parser": { "frontmatter": true } },
+  "javascript": { "formatter": { "quoteStyle": "single" } },
+  // Sorting imports would touch half the files; it is left for its own change.
+  "assist": { "actions": { "source": { "organizeImports": "off" } } },
+  "linter": {
+    // `npm run lint` fails on warnings, so a recommended rule needs listing
+    // here only when its default severity is `info`.
+    "rules": {
+      "preset": "recommended",
+      "complexity": {
+        "noExtraBooleanCast": "error",
+        "noUselessCatch": "error",
+        "noUselessConstructor": "error",
+        "noUselessEscapeInRegex": "error",
+        "noUselessThisAlias": "error",
+        "noUselessTypeConstraint": "error"
+      },
+      "style": {
+        "noCommonJs": "error",
+        "noNamespace": "error",
+        "useArrayLiterals": "error",
+        "useAsConstAssertion": "error",
+        "useSpreadOverApply": "error",
+        "useUnifiedTypeSignatures": "error"
+      },
+      "suspicious": {
+        // Handlers and hooks may return nothing, which `void` in a union says.
+        "noConfusingVoidType": "off",
+        "noConstantBinaryExpressions": "error",
+        "noEmptyBlockStatements": "error",
+        // Reported, but does not fail the lint.
+        "noExplicitAny": "info",
+        "noUnassignedVariables": "error",
+        "noUnusedExpressions": "error",
+        "noVar": "error"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["src/**/*.test.ts"],
+      "linter": {
+        "rules": {
+          // A test may declare what its mocks close over before it can assign it.
+          "style": { "useConst": "off" },
+          "suspicious": {
+            // Stubs do nothing, and fixtures hold source code as text.
+            "noEmptyBlockStatements": "off",
+            "noTemplateCurlyInString": "off"
+          }
+        }
+      }
+    }
+  ]
+}

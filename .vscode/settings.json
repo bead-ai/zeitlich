@@ -1,5 +1,3 @@
 {
-    "biome.enabled": false,
-    "eslint.enable": true,
-    "prettier.enable": true
+  "editor.defaultFormatter": "biomejs.biome"
 }

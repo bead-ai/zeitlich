@@ -28,7 +28,7 @@ const SOURCE = 'langchain' satisfies IntegrationSource;
 const HEARTBEAT_INTERVAL_MS = 30_000;
 
 // `any` is what LangChain itself uses for a model with any call options.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// biome-ignore lint/suspicious/noExplicitAny: LangChain's own type for it
 export type LangChainChatModel = BaseChatModel<any>;
 
 export interface LangChainModelInvokerConfig<

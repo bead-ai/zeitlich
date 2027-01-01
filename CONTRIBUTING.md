@@ -24,9 +24,9 @@ npm install
 npm run dev       # Build in watch mode
 npm run build     # One-off build
 npm run typecheck # Type checking
-npm run lint      # Lint with ESLint
+npm run lint      # Lint with Biome
 npm run lint:fix  # Lint and auto-fix
-npm run format    # Format with Prettier
+npm run format    # Format with Biome
 npm test          # Unit tests
 npm run test:integration # Agents on a Temporal test server
 ```
@@ -35,7 +35,7 @@ The unit tests need neither Redis nor Temporal. The integration tests start a Te
 
 A pre-commit hook runs `lint` and `typecheck` automatically via Husky.
 
-Two TypeScript versions are installed. `tsc` is TypeScript 7, from `@typescript/native`. The `typescript` package is an alias for TypeScript 6, whose compiler API ESLint and tsup still need.
+Two TypeScript versions are installed. `tsc` is TypeScript 7, from `@typescript/native`. The `typescript` package is an alias for TypeScript 6, whose compiler API tsup still needs.
 
 ## Project Structure
 
@@ -118,8 +118,8 @@ When a PR is squash-merged, its title becomes the commit message (or the commit 
 
 ## Code Style
 
-- **Formatter**: Prettier (single quotes, semicolons, 2-space indent, trailing commas)
-- **Linter**: ESLint with typescript-eslint
+- **Formatter**: Biome (single quotes, semicolons, 2-space indent, trailing commas)
+- **Linter**: Biome, with its recommended rules and those in `biome.jsonc`
 - Run `npm run format` and `npm run lint:fix` to auto-fix
 
 ## Pull Requests

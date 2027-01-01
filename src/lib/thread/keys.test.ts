@@ -67,7 +67,7 @@ describe('createThreadManager ↔ public key helpers round-trip', () => {
     const threadKey = 'messages';
     const threadId = 't1';
     const tm = createThreadManager<{ id: string }>({
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // biome-ignore lint/suspicious/noExplicitAny: a partial mock of the client
       redis: redis as any,
       threadId,
       key: threadKey,
@@ -85,7 +85,7 @@ describe('createThreadManager ↔ public key helpers round-trip', () => {
     // Append uses rpush (idOf set → eval path; bypass eval for this check by
     // calling rpush path via no-idOf manager)
     const tm2 = createThreadManager<{ id: string }>({
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // biome-ignore lint/suspicious/noExplicitAny: a partial mock of the client
       redis: redis as any,
       threadId,
       key: threadKey,

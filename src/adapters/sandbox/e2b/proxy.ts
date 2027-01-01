@@ -30,7 +30,7 @@ export function proxyE2bSandboxOps(
 ): SandboxOps<E2bSandboxCreateOptions, unknown, E2bCaps> {
   const resolvedScope = scope ?? workflowInfo().workflowType;
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // biome-ignore lint/suspicious/noExplicitAny: each activity has its own signature
   const acts = proxyActivities<Record<string, (...args: any[]) => any>>(
     options ?? {
       startToCloseTimeout: '120s',
