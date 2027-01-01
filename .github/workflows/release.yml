@@ -65,3 +65,7 @@ jobs:
           package-manager-cache: false
       - run: npm ci
       - run: npm publish --access public
+        env:
+          # v0.3.0 and older tags, which can be published by hand, build with
+          # tsup. Its type declarations need over 4 GB of heap.
+          NODE_OPTIONS: --max-old-space-size=6144
