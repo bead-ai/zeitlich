@@ -977,16 +977,18 @@ describe('createRunInspectTools', () => {
     });
 
     const recordedIndex = (): RunIndex => ({
-      read: vi.fn(async (): Promise<RunAnalysis | null> => ({
-        ...analysisOf('wf-root', 'run-root', 'root'),
-        summary: {
-          v: 1,
-          abstract: 'recorded',
-          outcome: 'o',
-          phases: [],
-          promptVersion: '1',
-        },
-      })),
+      read: vi.fn(
+        async (): Promise<RunAnalysis | null> => ({
+          ...analysisOf('wf-root', 'run-root', 'root'),
+          summary: {
+            v: 1,
+            abstract: 'recorded',
+            outcome: 'o',
+            phases: [],
+            promptVersion: '1',
+          },
+        }),
+      ),
       search: vi.fn(async () => []),
     });
 

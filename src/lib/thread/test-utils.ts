@@ -18,7 +18,8 @@ interface FakeSetOptions {
   EX?: number;
   NX?: boolean;
   expiration?:
-    { type: 'EX' | 'PX' | 'EXAT' | 'PXAT'; value: number } | 'KEEPTTL';
+    | { type: 'EX' | 'PX' | 'EXAT' | 'PXAT'; value: number }
+    | 'KEEPTTL';
   condition?: 'NX' | 'XX';
 }
 

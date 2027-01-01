@@ -102,11 +102,9 @@ export const E2B_CAPS = [
 ] as const satisfies readonly SandboxCapability[];
 export type E2bCaps = (typeof E2B_CAPS)[number];
 
-export class E2bSandboxProvider implements SandboxProvider<
-  E2bSandboxCreateOptions,
-  E2bSandbox,
-  E2bCaps
-> {
+export class E2bSandboxProvider
+  implements SandboxProvider<E2bSandboxCreateOptions, E2bSandbox, E2bCaps>
+{
   readonly id = 'e2b';
   readonly capabilities: SandboxCapabilities = {
     filesystem: true,

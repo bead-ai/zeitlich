@@ -66,12 +66,13 @@ export interface AnthropicInvocationPayload {
 }
 
 /** Thread manager with Anthropic MessageParam convenience helpers */
-export interface AnthropicThreadManager extends ProviderThreadManager<
-  StoredMessage,
-  AnthropicContent,
-  JsonValue,
-  AnthropicSystemContent
-> {
+export interface AnthropicThreadManager
+  extends ProviderThreadManager<
+    StoredMessage,
+    AnthropicContent,
+    JsonValue,
+    AnthropicSystemContent
+  > {
   appendAssistantMessage(
     id: string,
     content: Anthropic.Messages.ContentBlock[],
@@ -402,7 +403,8 @@ export function createAnthropicThreadManager(
       for (const item of mapped) {
         if (item.isSystem) {
           system = item.message.content as
-            string | Anthropic.Messages.TextBlockParam[];
+            | string
+            | Anthropic.Messages.TextBlockParam[];
         } else {
           conversationMessages.push(item.message);
         }

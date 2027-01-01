@@ -370,9 +370,9 @@ const IN_MEMORY_CAPS = [
 ] as const satisfies readonly SandboxCapability[];
 export type InMemoryCaps = (typeof IN_MEMORY_CAPS)[number];
 
-export class InMemorySandboxProvider<
-  TId extends string = 'inMemory',
-> implements SandboxProvider<SandboxCreateOptions, Sandbox, InMemoryCaps> {
+export class InMemorySandboxProvider<TId extends string = 'inMemory'>
+  implements SandboxProvider<SandboxCreateOptions, Sandbox, InMemoryCaps>
+{
   readonly id: TId;
   readonly capabilities: SandboxCapabilities = {
     filesystem: true,

@@ -398,7 +398,8 @@ describe('withSandbox', () => {
     };
 
     let capturedCtx:
-      (RouterContext & { sandbox: Sandbox; sandboxId: string }) | null = null;
+      | (RouterContext & { sandbox: Sandbox; sandboxId: string })
+      | null = null;
 
     const handler = async (
       _args: unknown,

@@ -70,20 +70,22 @@ function noteProblemFindings(
   const seen = new Set<string>();
   return entries
     .flatMap((entry) =>
-      (entry.problems ?? []).map((problem): NoteProblemFinding => ({
-        finding: {
-          category: problem.category,
-          ...(problem.subject && { subject: problem.subject }),
-          severity: problem.severity,
-          summary: problem.summary,
-          evidence: [{ turn: entry.toTurn }],
-          standing: 'unknown',
-          ...(problem.refs && { refs: readFindingRefs(problem.refs) }),
-          origin: 'turn_note',
-        },
-        fromTurn: entry.fromTurn,
-        toTurn: entry.toTurn,
-      })),
+      (entry.problems ?? []).map(
+        (problem): NoteProblemFinding => ({
+          finding: {
+            category: problem.category,
+            ...(problem.subject && { subject: problem.subject }),
+            severity: problem.severity,
+            summary: problem.summary,
+            evidence: [{ turn: entry.toTurn }],
+            standing: 'unknown',
+            ...(problem.refs && { refs: readFindingRefs(problem.refs) }),
+            origin: 'turn_note',
+          },
+          fromTurn: entry.fromTurn,
+          toTurn: entry.toTurn,
+        }),
+      ),
     )
     .filter((problem) => !setAside?.(problem))
     .sort(

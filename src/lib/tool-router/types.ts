@@ -165,9 +165,11 @@ export type ToolMap = Record<
       }) => Record<string, JsonValue> | undefined
     >;
     refreshFileTree?:
-      boolean | Bivariant<Exclude<RefreshFileTreeOption, boolean>>;
+      | boolean
+      | Bivariant<Exclude<RefreshFileTreeOption, boolean>>;
     notifyFileChanges?:
-      boolean | Bivariant<Exclude<RefreshFileTreeOption, boolean>>;
+      | boolean
+      | Bivariant<Exclude<RefreshFileTreeOption, boolean>>;
     sandbox?: SandboxUse;
     sidecarContext?: Bivariant<SidecarContext>;
     sidecarTurn?:
@@ -671,9 +673,8 @@ interface ToolCallHookContextBase<T extends ToolMap> {
  * Context for the PostToolUse hook. Carries no result: on a failed call there
  * is none, and a hook that wants one should be an `onPostToolUseSuccess`.
  */
-export interface PostToolUseHookContext<
-  T extends ToolMap,
-> extends ToolCallHookContextBase<T> {
+export interface PostToolUseHookContext<T extends ToolMap>
+  extends ToolCallHookContextBase<T> {
   /** How the call settled */
   outcome: ToolCallOutcome;
   /** Present when `outcome` is `threw`, after failure hooks ran */

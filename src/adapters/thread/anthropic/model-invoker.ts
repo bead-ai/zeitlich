@@ -135,10 +135,11 @@ function requestBetas(
 }
 
 /** The events and final message the GA and beta streams share. */
-interface AnthropicStream extends AsyncIterable<
-  | Anthropic.Messages.RawMessageStreamEvent
-  | Anthropic.Beta.Messages.BetaRawMessageStreamEvent
-> {
+interface AnthropicStream
+  extends AsyncIterable<
+    | Anthropic.Messages.RawMessageStreamEvent
+    | Anthropic.Beta.Messages.BetaRawMessageStreamEvent
+  > {
   finalMessage(): Promise<
     Anthropic.Messages.Message | Anthropic.Beta.Messages.BetaMessage
   >;
@@ -356,7 +357,8 @@ export function createAnthropicModelInvoker({
 
     let response: Anthropic.Messages.Message;
     let appliedEdits:
-      Anthropic.Beta.Messages.BetaContextManagementResponse | undefined;
+      | Anthropic.Beta.Messages.BetaContextManagementResponse
+      | undefined;
     let iterations: Anthropic.Beta.Messages.BetaIterationsUsage | undefined;
     // Raw streamed input per tool call: `finalMessage()` parses partial JSON
     // leniently, so only this text shows whether a call finished.

@@ -43,7 +43,8 @@ export async function markSandboxStaged(
 export async function markStoredInSandbox(
   sandbox: Pick<Sandbox, 'exec' | 'fs'>,
   files: readonly ({ path: string } & (
-    { content: string | Uint8Array } | { sha256: string }
+    | { content: string | Uint8Array }
+    | { sha256: string }
   ))[],
 ): Promise<void> {
   if (files.length === 0) return;

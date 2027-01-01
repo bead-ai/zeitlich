@@ -26,9 +26,8 @@ export interface StreamingWorkflowInput {
   streamState?: WorkflowStreamState;
 }
 
-export interface StreamingWorkflowConfig<
-  TResult,
-> extends WorkflowConfig<TResult> {
+export interface StreamingWorkflowConfig<TResult>
+  extends WorkflowConfig<TResult> {
   /** The stream's options; `priorState` comes from the input. */
   stream?: Omit<AgentStreamOptions, 'priorState'>;
 }

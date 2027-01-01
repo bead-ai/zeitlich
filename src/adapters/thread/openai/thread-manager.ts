@@ -75,12 +75,13 @@ export interface OpenAiInvocationPayload {
 }
 
 /** Thread manager with Responses-item convenience helpers. */
-export interface OpenAiThreadManager extends ProviderThreadManager<
-  StoredItem,
-  OpenAiContent,
-  JsonValue,
-  OpenAiSystemContent
-> {
+export interface OpenAiThreadManager
+  extends ProviderThreadManager<
+    StoredItem,
+    OpenAiContent,
+    JsonValue,
+    OpenAiSystemContent
+  > {
   appendAssistantItems(
     id: string,
     items: Responses.ResponseOutputItem[],

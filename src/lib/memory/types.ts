@@ -25,9 +25,7 @@ export interface MemoryOps<TCtx = unknown> {
 }
 
 export type PrefixedMemoryOps<S extends string, TCtx = unknown> = {
-  [
-    K in keyof MemoryOps<TCtx> as `memory${Capitalize<S>}${Capitalize<K & string>}`
-  ]: MemoryOps<TCtx>[K];
+  [K in keyof MemoryOps<TCtx> as `memory${Capitalize<S>}${Capitalize<K & string>}`]: MemoryOps<TCtx>[K];
 };
 
 export interface MemoryConfig<TCtx = unknown> {

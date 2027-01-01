@@ -54,7 +54,10 @@ export function detectToolError(value: string):
   | {
       status: 'error';
       hint:
-        'generic_error' | 'unknown_tool' | 'invalid_args' | 'truncated_call';
+        | 'generic_error'
+        | 'unknown_tool'
+        | 'invalid_args'
+        | 'truncated_call';
     }
   | undefined {
   const trimmed = value.trim();

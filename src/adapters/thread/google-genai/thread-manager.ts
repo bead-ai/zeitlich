@@ -91,12 +91,13 @@ export interface GoogleGenAiInvocationPayload {
 }
 
 /** Thread manager with Google GenAI Content convenience helpers */
-export interface GoogleGenAiThreadManager extends ProviderThreadManager<
-  StoredContent,
-  GoogleGenAiContent,
-  GoogleGenAiToolResponse,
-  GoogleGenAiSystemContent
-> {
+export interface GoogleGenAiThreadManager
+  extends ProviderThreadManager<
+    StoredContent,
+    GoogleGenAiContent,
+    GoogleGenAiToolResponse,
+    GoogleGenAiSystemContent
+  > {
   appendModelContent(
     id: string,
     parts: Part[],

@@ -38,11 +38,9 @@ import { describe, expect, it } from 'vitest';
 // would need to satisfy, without depending on one.
 // ---------------------------------------------------------------------------
 
-class MinCapSandboxProvider implements SandboxProvider<
-  SandboxCreateOptions,
-  Sandbox,
-  never
-> {
+class MinCapSandboxProvider
+  implements SandboxProvider<SandboxCreateOptions, Sandbox, never>
+{
   readonly id = 'minCap';
   readonly capabilities: SandboxCapabilities = {
     filesystem: true,
@@ -140,11 +138,9 @@ const PAUSABLE_CAPS = [
 ] as const satisfies readonly SandboxCapability[];
 type PausableCaps = (typeof PAUSABLE_CAPS)[number];
 
-class FakePausableProvider implements SandboxProvider<
-  SandboxCreateOptions,
-  Sandbox,
-  PausableCaps
-> {
+class FakePausableProvider
+  implements SandboxProvider<SandboxCreateOptions, Sandbox, PausableCaps>
+{
   readonly id = 'fakePausable';
   readonly capabilities: SandboxCapabilities = {
     filesystem: false,
@@ -259,11 +255,9 @@ describe('SandboxCapability fixture — type ↔ runtime alignment', () => {
 // construction time for both shapes; this fixture pins that contract.
 // ---------------------------------------------------------------------------
 
-class _DriftedProvider implements SandboxProvider<
-  SandboxCreateOptions,
-  Sandbox,
-  never
-> {
+class _DriftedProvider
+  implements SandboxProvider<SandboxCreateOptions, Sandbox, never>
+{
   readonly id = 'drifted';
   readonly capabilities: SandboxCapabilities = {
     filesystem: false,

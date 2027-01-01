@@ -352,8 +352,8 @@ ${categories}
   Confidence is how likely a reviewer reading those turns would agree it was a problem. A finding you cannot quote from a turn is not a finding; a clean run gives an empty array.
 - "reviewNotes": what a reviewer should check in the material or the result before relying on it, as opposed to how the assistant behaved: evidence that contradicts the task (a date outside a period it names), gaps the assistant reported, assumptions it made. Each is {${SUBJECT_SHAPE}, ${SEVERITY_SHAPE}, ${SUMMARY_SHAPE}, ${EVIDENCE_SHAPE}}, at most ${MAX_REVIEW_NOTES}. Say how the assistant handled it, if it did. A mismatch you can only explain by guessing what a label means is not a note; an empty array when there is nothing to check.
 ${PROSE_ONLY}${extraParagraphs(
-    guidance,
-    context?.slice(0, MAX_FINAL_CONTEXTS),
-    "The assistant's tool calls asked for the checks below. Hold the result to each: one it fails is a finding in the category the check names, or else a review note, quoting the turn that departs from it.",
-  )}${notesParagraph(notes)}`;
+  guidance,
+  context?.slice(0, MAX_FINAL_CONTEXTS),
+  "The assistant's tool calls asked for the checks below. Hold the result to each: one it fails is a finding in the category the check names, or else a review note, quoting the turn that departs from it.",
+)}${notesParagraph(notes)}`;
 }

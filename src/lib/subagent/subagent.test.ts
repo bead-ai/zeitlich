@@ -2623,8 +2623,9 @@ describe('createSubagentHandler', () => {
     const { executeChild } = await import('@temporalio/workflow');
     const execMock = executeChild as ReturnType<typeof vi.fn>;
 
-    const { DEFAULT_SUBAGENT_WORKFLOW_RUN_TIMEOUT } =
-      await import('./handler.ts');
+    const { DEFAULT_SUBAGENT_WORKFLOW_RUN_TIMEOUT } = await import(
+      './handler.ts'
+    );
 
     const { handler } = createSubagentHandler([
       {
@@ -5041,7 +5042,8 @@ describe('background subagents', () => {
       ),
     );
     const signalHandler = registration?.[1] as
-      ((arg: unknown) => void) | undefined;
+      | ((arg: unknown) => void)
+      | undefined;
     if (!signalHandler) throw new Error(`no handler registered for ${name}`);
     signalHandler(payload);
   }

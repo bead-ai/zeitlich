@@ -283,8 +283,9 @@ type _ChildShutdownCaps<Mode, Shutdown> =
   // mode="inherit" → sandboxOwned=false → no exit-shutdown caps fire
   Mode extends 'inherit'
     ? never
-    : | (Shutdown extends _ShutdownPauseLike ? 'pause' : never)
-      | (Shutdown extends 'snapshot' ? 'snapshot' : never);
+    :
+        | (Shutdown extends _ShutdownPauseLike ? 'pause' : never)
+        | (Shutdown extends 'snapshot' ? 'snapshot' : never);
 
 /**
  * Caps captured on entry for `mode: "new"` + `shutdown: "snapshot"`
@@ -381,44 +382,44 @@ export type SubagentRequiredCaps<C> = C extends 'none'
     : C extends { source: 'inherit'; continuation: 'fork' }
       ? // mode="fork" + user shutdown propagates verbatim (no
         // auto-injection on the inherit path).
-        | 'fork'
-        | _ChildSessionCaps<
-            'fork',
-            C extends { shutdown: infer S } ? S : 'destroy'
-          >
-        | _ParentLocalCaps<C>
+          | 'fork'
+          | _ChildSessionCaps<
+              'fork',
+              C extends { shutdown: infer S } ? S : 'destroy'
+            >
+          | _ParentLocalCaps<C>
       : C extends { source: 'own'; continuation: 'snapshot' }
         ? // override = "snapshot" always; modes vary across calls.
           _ChildSessionCaps<_OwnSnapshotModes, 'snapshot'> | _ParentLocalCaps<C>
         : C extends { source: 'own'; continuation: 'continue' }
           ? // mustSurvive=true; injection rules apply.
-            | _ChildSessionCaps<
-                _OwnContinueModes,
-                _ContinueShutdown<
-                  C extends { shutdown: infer S } ? S : undefined
+              | _ChildSessionCaps<
+                  _OwnContinueModes,
+                  _ContinueShutdown<
+                    C extends { shutdown: infer S } ? S : undefined
+                  >
                 >
-              >
-            | _ParentLocalCaps<C>
+              | _ParentLocalCaps<C>
           : C extends {
                 source: 'own';
                 continuation: 'fork';
                 init?: infer I;
               }
             ? // mustSurvive iff init=once.
-              | 'fork'
-              | _ChildSessionCaps<
-                  _OwnForkModes,
-                  I extends 'once'
-                    ? _ForkOnceShutdown<
-                        C extends { shutdown: infer S } ? S : undefined
-                      >
-                    : C extends { shutdown: infer S }
-                      ? S extends undefined
-                        ? 'destroy'
-                        : S
-                      : 'destroy'
-                >
-              | _ParentLocalCaps<C>
+                | 'fork'
+                | _ChildSessionCaps<
+                    _OwnForkModes,
+                    I extends 'once'
+                      ? _ForkOnceShutdown<
+                          C extends { shutdown: infer S } ? S : undefined
+                        >
+                      : C extends { shutdown: infer S }
+                        ? S extends undefined
+                          ? 'destroy'
+                          : S
+                        : 'destroy'
+                  >
+                | _ParentLocalCaps<C>
             : never;
 
 // ============================================================================
@@ -628,7 +629,6 @@ type OwnVariant<TOptions extends SandboxCreateOptions> =
     ? C extends OwnContinuation
       ? // Init: omitted (never present) | "per-call" required | "once" required.
 
-
           | { _i: undefined; init?: never }
           | { _i: 'per-call'; init: 'per-call' }
           | { _i: 'once'; init: 'once' } extends infer I
@@ -637,7 +637,6 @@ type OwnVariant<TOptions extends SandboxCreateOptions> =
             init?: 'per-call' | 'once';
           }
           ? // Shutdown: omitted | one of the literal values required.
-
 
               | { _s: undefined; shutdown?: never }
               | (SubagentSandboxShutdown extends infer SL
@@ -1084,7 +1083,8 @@ export type SubagentFnResult<
   TSandboxShutdown extends SubagentSandboxShutdown = SubagentSandboxShutdown,
 > = SubagentHandlerResponse<TResult> &
   (TSandboxShutdown extends
-    'pause-until-parent-close' | 'keep-until-parent-close'
+    | 'pause-until-parent-close'
+    | 'keep-until-parent-close'
     ? { sandboxId: string }
     : { sandboxId?: string });
 
@@ -1183,7 +1183,8 @@ export function resolveSubagentRelayMode(
   return actionLog.relay ?? 'none';
 }
 
-export interface SubagentRegistrationOptions extends SubagentParentRelayOptions {
+export interface SubagentRegistrationOptions
+  extends SubagentParentRelayOptions {
   /** Defaults to false, which leaves the tool surface byte-identical to a session without the feature. */
   background?: boolean;
 }

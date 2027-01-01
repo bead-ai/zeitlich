@@ -135,14 +135,12 @@ abstract class OperationalFailureBase<Tag extends string> extends FailureBase {
 }
 
 /** An expected domain outcome. Never retried; logged at `info` by a terminal sink. */
-export interface BusinessFailure<
-  Tag extends string = string,
-> extends BusinessFailureBase<Tag> {}
+export interface BusinessFailure<Tag extends string = string>
+  extends BusinessFailureBase<Tag> {}
 
 /** Infrastructure or provider trouble. Retried only with explicit authorization; logged at `warn`. */
-export interface OperationalFailure<
-  Tag extends string = string,
-> extends OperationalFailureBase<Tag> {}
+export interface OperationalFailure<Tag extends string = string>
+  extends OperationalFailureBase<Tag> {}
 
 export type BusinessFailureConstructor<Tag extends string> = abstract new (
   message: string,
@@ -150,7 +148,9 @@ export type BusinessFailureConstructor<Tag extends string> = abstract new (
 ) => BusinessFailure<Tag>;
 
 export type BusinessFailureDefaultMessageConstructor<Tag extends string> =
-  abstract new (options?: BusinessFailureOptions) => BusinessFailure<Tag>;
+  abstract new (
+    options?: BusinessFailureOptions,
+  ) => BusinessFailure<Tag>;
 
 export type OperationalFailureConstructor<Tag extends string> = abstract new (
   message: string,
@@ -158,7 +158,9 @@ export type OperationalFailureConstructor<Tag extends string> = abstract new (
 ) => OperationalFailure<Tag>;
 
 export type OperationalFailureDefaultMessageConstructor<Tag extends string> =
-  abstract new (options?: OperationalFailureOptions) => OperationalFailure<Tag>;
+  abstract new (
+    options?: OperationalFailureOptions,
+  ) => OperationalFailure<Tag>;
 
 function mergeOptions<T extends FailureOptions>(
   defaults: T,
