@@ -24,6 +24,16 @@
       "style": {
         "noCommonJs": "error",
         "noNamespace": "error",
+        // Workflow code reaches its engine through the runtime port, so the
+        // engine stays one binding. The override below lists what is exempt.
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "@temporalio/workflow": "Import from src/runtime/workflow.ts; only src/runtime/temporal/ talks to the Temporal SDK."
+            }
+          }
+        },
         "useArrayLiterals": "error",
         "useAsConstAssertion": "error",
         "useSpreadOverApply": "error",
@@ -43,6 +53,31 @@
     }
   },
   "overrides": [
+    {
+      // The binding itself, tests that mock or drive the SDK, and the files
+      // not yet moved onto the port. Take a file off the list when it moves.
+      "includes": [
+        "src/runtime/temporal/**",
+        "src/**/*.test.ts",
+        "src/**/__tests__/**",
+        "src/testing/**",
+        "src/lib/background-tool/background-tool.ts",
+        "src/lib/conversation/conversation.ts",
+        "src/lib/session/session.ts",
+        "src/lib/state/manager.ts",
+        "src/lib/state/types.ts",
+        "src/lib/stream/agent-stream.ts",
+        "src/lib/stream/streaming-workflow.ts",
+        "src/lib/subagent/background.ts",
+        "src/lib/subagent/define.ts",
+        "src/lib/subagent/handler.ts",
+        "src/lib/subagent/signals.ts",
+        "src/lib/subagent/types.ts",
+        "src/lib/subagent/workflow.ts",
+        "src/lib/tool-router/router.ts"
+      ],
+      "linter": { "rules": { "style": { "noRestrictedImports": "off" } } }
+    },
     {
       "includes": ["src/**/*.test.ts"],
       "linter": {

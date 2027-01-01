@@ -5,20 +5,19 @@
  * casts the return type to carry the adapter's native content type.
  */
 
+import {
+  runInfo,
+  type StepOptions,
+  type StepsFor,
+  steps,
+} from '../../runtime/workflow.ts';
 import type { ThreadOps } from '../session/types.ts';
 import { loadPagedThreadState } from './paged-state.ts';
-
-import {
-  type ActivityInterfaceFor,
-  type ActivityOptions,
-  proxyActivities,
-  workflowInfo,
-} from '@temporalio/workflow';
 
 type OpName = keyof ThreadOps;
 
 /** Tight `startToCloseTimeout` so a sick Redis surfaces quickly via retry. */
-const DEFAULT_OPTIONS: ActivityOptions = {
+const DEFAULT_OPTIONS: StepOptions = {
   startToCloseTimeout: '10s',
   retry: {
     maximumAttempts: 6,
@@ -35,7 +34,7 @@ const DEFAULT_OPTIONS: ActivityOptions = {
  * progress events should override via `perOp`. Harmless on Redis-only
  * deployments — the activities no-op.
  */
-const BUILTIN_PER_OP: Partial<Record<OpName, ActivityOptions>> = {
+const BUILTIN_PER_OP: Partial<Record<OpName, StepOptions>> = {
   hydrateThread: { startToCloseTimeout: '60s', heartbeatTimeout: '15s' },
   flushThread: { startToCloseTimeout: '60s', heartbeatTimeout: '15s' },
 };
@@ -56,8 +55,8 @@ const BUILTIN_PER_OP: Partial<Record<OpName, ActivityOptions>> = {
  * ```
  */
 export interface ThreadOpsProxyOptions {
-  defaults?: ActivityOptions;
-  perOp?: Partial<Record<OpName, ActivityOptions>>;
+  defaults?: StepOptions;
+  perOp?: Partial<Record<OpName, StepOptions>>;
 }
 
 function isProxyOptionsShape(o: object): o is ThreadOpsProxyOptions {
@@ -74,15 +73,15 @@ function isProxyOptionsShape(o: object): o is ThreadOpsProxyOptions {
 export function createThreadOpsProxy(
   adapterPrefix: string,
   scope?: string,
-  options?: ActivityOptions | ThreadOpsProxyOptions,
-): ActivityInterfaceFor<ThreadOps> {
-  const resolvedScope = scope ?? workflowInfo().workflowType;
+  options?: StepOptions | ThreadOpsProxyOptions,
+): StepsFor<ThreadOps> {
+  const resolvedScope = scope ?? runInfo().workflowType;
 
   const opts: ThreadOpsProxyOptions =
     options && isProxyOptionsShape(options) ? options : { defaults: options };
 
   const base = opts.defaults ?? DEFAULT_OPTIONS;
-  const baseActs = proxyActivities(base);
+  const baseActs = steps(base);
 
   const prefix = `${adapterPrefix}${resolvedScope.charAt(0).toUpperCase()}${resolvedScope.slice(1)}`;
   const p = (key: string): string =>
@@ -91,7 +90,7 @@ export function createThreadOpsProxy(
   const pick = (op: OpName): unknown => {
     const overlay = { ...BUILTIN_PER_OP[op], ...opts.perOp?.[op] };
     if (Object.keys(overlay).length === 0) return baseActs[p(op)];
-    return proxyActivities({
+    return steps({
       ...base,
       ...overlay,
     })[p(op)];
@@ -114,5 +113,5 @@ export function createThreadOpsProxy(
     saveThreadState: pick('saveThreadState'),
     hydrateThread: pick('hydrateThread'),
     flushThread: pick('flushThread'),
-  } as ActivityInterfaceFor<ThreadOps>;
+  } as StepsFor<ThreadOps>;
 }

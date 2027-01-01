@@ -1,4 +1,4 @@
-import { isCancellation } from '@temporalio/workflow';
+import { isCancellation } from '../../runtime/workflow.ts';
 
 /**
  * What a session does when one of its hooks throws: `fail` the run (the

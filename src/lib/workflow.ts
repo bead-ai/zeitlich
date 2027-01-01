@@ -1,3 +1,4 @@
+import { isCancellation } from '../runtime/workflow.ts';
 import type { ActionLogRelay } from './action-log/types.ts';
 import {
   type AgentRunFacts,
@@ -16,8 +17,6 @@ import type {
   ThreadRegistry,
 } from './lifecycle.ts';
 import type { ModelPriceTable } from './pricing.ts';
-
-import { isCancellation } from '@temporalio/workflow';
 
 /**
  * Session config fields derived from a main workflow input, ready to spread

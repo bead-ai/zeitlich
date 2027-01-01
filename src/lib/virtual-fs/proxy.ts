@@ -1,7 +1,10 @@
+import {
+  runInfo,
+  type StepProxyOptions,
+  steps,
+} from '../../runtime/workflow.ts';
 import { virtualFsActivityName } from './activity-names.ts';
 import type { FileEntryMetadata, VirtualFsOps } from './types.ts';
-
-import { proxyActivities, workflowInfo } from '@temporalio/workflow';
 
 /**
  * The session's `virtualFs.ops`, calling the activities
@@ -19,11 +22,11 @@ import { proxyActivities, workflowInfo } from '@temporalio/workflow';
  */
 export function proxyVirtualFsOps<TCtx = unknown, TMeta = FileEntryMetadata>(
   scope?: string,
-  options?: Partial<Parameters<typeof proxyActivities>[0]>,
+  options?: Partial<StepProxyOptions>,
 ): VirtualFsOps<TCtx, TMeta> {
-  const resolvedScope = scope ?? workflowInfo().workflowType;
+  const resolvedScope = scope ?? runInfo().workflowType;
 
-  const activities = proxyActivities({
+  const activities = steps({
     startToCloseTimeout: '30s',
     retry: {
       maximumAttempts: 3,

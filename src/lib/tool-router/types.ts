@@ -1,3 +1,4 @@
+import type { StepFunctionWithOptions } from '../../runtime/workflow.ts';
 import type {
   ActionLogEmit,
   ToolActionLogConfig,
@@ -17,7 +18,6 @@ import type { JsonValue } from '../state/types.ts';
 import type { TokenUsage, ToolResultConfig } from '../types.ts';
 import type { FileWrites } from '../virtual-fs/changes.ts';
 
-import type { ActivityFunctionWithOptions } from '@temporalio/workflow';
 import type { z } from 'zod';
 
 /**
@@ -219,7 +219,7 @@ export type ParsedToolCallUnion<T extends ToolMap> = {
 /**
  * Function signature for appending tool results to a thread.
  */
-export type AppendToolResultFn = ActivityFunctionWithOptions<
+export type AppendToolResultFn = StepFunctionWithOptions<
   (id: string, config: ToolResultConfig) => Promise<void>
 >;
 

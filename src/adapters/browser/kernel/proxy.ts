@@ -1,11 +1,10 @@
+import type { StepProxyOptions } from '../../../runtime/workflow.ts';
 import { proxyBrowserOps } from '../proxy.ts';
 import type { KernelBrowserCreateOptions } from './types.ts';
 
-import type { proxyActivities } from '@temporalio/workflow';
-
 export function proxyKernelBrowserOps(
   scope?: string,
-  options?: Partial<Parameters<typeof proxyActivities>[0]>,
+  options?: Partial<StepProxyOptions>,
 ) {
   return proxyBrowserOps<KernelBrowserCreateOptions>(
     'kernelBrowser',

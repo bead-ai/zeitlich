@@ -1,7 +1,7 @@
 import type {
-  ActivityFunction,
-  ActivityFunctionWithOptions,
-} from '@temporalio/workflow';
+  StepFunction,
+  StepFunctionWithOptions,
+} from '../../runtime/workflow.ts';
 
 /**
  * Wraps an activity proxy so `after` runs with the call's arguments once the
@@ -9,11 +9,11 @@ import type {
  * `executeWithOptions`. A failed call skips `after`. Adds no commands: the
  * wrapper only observes the proxy it delegates to.
  */
-export function afterEachCall<F extends ActivityFunction>(
-  fn: ActivityFunctionWithOptions<F>,
+export function afterEachCall<F extends StepFunction>(
+  fn: StepFunctionWithOptions<F>,
   after: (args: Parameters<F>) => void,
   before?: (args: Parameters<F>) => readonly [...Parameters<F>],
-): ActivityFunctionWithOptions<F> {
+): StepFunctionWithOptions<F> {
   const call = async (...args: Parameters<F>) => {
     const next = (before ? before(args) : args) as Parameters<F>;
     const result = await fn(...next);
@@ -22,9 +22,7 @@ export function afterEachCall<F extends ActivityFunction>(
   };
   return Object.assign(call, {
     executeWithOptions: async (
-      options: Parameters<
-        ActivityFunctionWithOptions<F>['executeWithOptions']
-      >[0],
+      options: Parameters<StepFunctionWithOptions<F>['executeWithOptions']>[0],
       args: Parameters<F>,
     ) => {
       const next = (before ? before(args) : args) as Parameters<F>;
@@ -32,5 +30,5 @@ export function afterEachCall<F extends ActivityFunction>(
       after(next);
       return result;
     },
-  }) as unknown as ActivityFunctionWithOptions<F>;
+  }) as unknown as StepFunctionWithOptions<F>;
 }

@@ -17,6 +17,7 @@
  * });
  * ```
  */
+import { runInfo, type StepOptions, steps } from '../../runtime/workflow.ts';
 import type {
   RouterContext,
   ToolHandlerResponse,
@@ -27,12 +28,6 @@ import type {
   McpListToolsInput,
   McpToolDescriptor,
 } from './types.ts';
-
-import {
-  type ActivityOptions,
-  proxyActivities,
-  workflowInfo,
-} from '@temporalio/workflow';
 
 export {
   type CreateMcpToolsOptions,
@@ -55,7 +50,7 @@ export interface McpOps {
  * own request timeout. Retries cover the connection, since a JSON-RPC error
  * comes back as a result rather than a throw.
  */
-const DEFAULT_OPTIONS: ActivityOptions = {
+const DEFAULT_OPTIONS: StepOptions = {
   startToCloseTimeout: '3m',
   retry: {
     maximumAttempts: 4,
@@ -76,10 +71,10 @@ function prefixFor(scope: string): string {
  */
 export function proxyMcpOps(
   scope?: string,
-  options: ActivityOptions = DEFAULT_OPTIONS,
+  options: StepOptions = DEFAULT_OPTIONS,
 ): McpOps {
-  const prefix = prefixFor(scope ?? workflowInfo().workflowType);
-  const acts = proxyActivities(options);
+  const prefix = prefixFor(scope ?? runInfo().workflowType);
+  const acts = steps(options);
   return {
     listTools: acts[`${prefix}ListTools`] as McpOps['listTools'],
     callTool: acts[`${prefix}CallTool`] as McpOps['callTool'],

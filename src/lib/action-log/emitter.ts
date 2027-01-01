@@ -1,4 +1,5 @@
 import { handledTemporalFailure } from '../../errors-temporal/index.ts';
+import { log } from '../../runtime/workflow.ts';
 
 import { resolveActionLogRecording } from './resolve.ts';
 import type {
@@ -8,8 +9,6 @@ import type {
   ActionLogEmit,
   ActionLogEntry,
 } from './types.ts';
-
-import { log } from '@temporalio/workflow';
 
 /**
  * Builds the one function every emission site in the session, router and

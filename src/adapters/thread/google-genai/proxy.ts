@@ -19,12 +19,11 @@
  * ```
  */
 
+import type { StepsFor } from '../../../runtime/workflow.ts';
 import type { ThreadOps } from '../../../lib/session/types.ts';
 import { createThreadOpsProxy } from '../../../lib/thread/proxy.ts';
 import { ADAPTER_ID } from './adapter-id.ts';
 import type { GoogleGenAiContent } from './thread-manager.ts';
-
-import type { ActivityInterfaceFor } from '@temporalio/workflow';
 
 export type { ThreadOpsProxyOptions } from '../../../lib/thread/proxy.ts';
 export { ADAPTER_ID, type AdapterId } from './adapter-id.ts';
@@ -32,6 +31,6 @@ export { ADAPTER_ID, type AdapterId } from './adapter-id.ts';
 export function proxyGoogleGenAiThreadOps(
   scope?: string,
   options?: Parameters<typeof createThreadOpsProxy>[2],
-): ActivityInterfaceFor<ThreadOps<GoogleGenAiContent>> {
+): StepsFor<ThreadOps<GoogleGenAiContent>> {
   return createThreadOpsProxy(ADAPTER_ID, scope, options);
 }
