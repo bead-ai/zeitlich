@@ -1,4 +1,4 @@
-import { defineConfig } from 'tsup';
+import { defineConfig } from 'tsdown';
 
 export default defineConfig({
   entry: {
@@ -39,30 +39,36 @@ export default defineConfig({
   dts: true,
   clean: true,
   sourcemap: true,
-  // Shared chunks: several entries reach the same module-level state (the
-  // metrics client, the failure classes), which must exist once per process.
-  splitting: true,
-  treeshake: true,
+  // tsdown puts code that entries share in chunks. Keep it so: several entries
+  // reach the same module-level state (the metrics client, the failure
+  // classes), which must exist once per process.
   outDir: 'dist',
-  external: [
-    /^@temporalio\//,
-    /^@langchain\//,
-    /^@google\//,
-    /^@anthropic-ai\//,
-    /^@daytonaio\//,
-    /^@e2b\//,
-    /^@aws-sdk\//,
-    /^@aws-crypto\//,
-    /^@smithy\//,
-    /^@modelcontextprotocol\//,
-    /^@opentelemetry\//,
-    /^openai(\/|$)/,
-    'redis',
-    /^@redis\//,
-    'zod',
-    'ts-results',
-    'vitest',
-    '@mongodb-js/zstd',
-    'node-liblzma',
-  ],
+  // `.js` and `.d.ts` for ESM, as `package.json` maps them; not `.mjs`.
+  fixedExtension: false,
+  // Check the packed exports and their types on CI, and fail the build there.
+  publint: { enabled: 'ci-only', level: 'warning' },
+  attw: { enabled: 'ci-only', level: 'error', profile: 'node16' },
+  deps: {
+    neverBundle: [
+      /^@temporalio\//,
+      /^@langchain\//,
+      /^@google\//,
+      /^@anthropic-ai\//,
+      /^@daytonaio\//,
+      /^@e2b\//,
+      /^@aws-sdk\//,
+      /^@aws-crypto\//,
+      /^@smithy\//,
+      /^@modelcontextprotocol\//,
+      /^@opentelemetry\//,
+      /^openai(\/|$)/,
+      'redis',
+      /^@redis\//,
+      'zod',
+      'ts-results',
+      'vitest',
+      '@mongodb-js/zstd',
+      'node-liblzma',
+    ],
+  },
 });

@@ -65,6 +65,3 @@ jobs:
           package-manager-cache: false
       - run: npm ci
       - run: npm publish --access public
-        env:
-          # Bundling the type declarations needs over 4 GB of heap.
-          NODE_OPTIONS: --max-old-space-size=6144

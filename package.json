@@ -288,11 +288,11 @@
     "src",
     "!src/**/__tests__",
     "!src/**/*.test.ts",
-    "tsup.config.ts"
+    "tsdown.config.ts"
   ],
   "scripts": {
-    "build": "tsup",
-    "dev": "tsup --watch",
+    "build": "tsdown",
+    "dev": "tsdown --watch",
     "lint": "biome lint --error-on-warnings",
     "lint:fix": "biome lint --error-on-warnings --write",
     "format": "biome format --write",
@@ -305,11 +305,7 @@
     "clean": "rm -rf dist",
     "prepare": "husky",
     "prepack": "npm run build",
-    "release:pr": "release-please release-pr --repo-url=bead-ai/zeitlich --token=$GITHUB_TOKEN",
-    "release:pr:dry": "release-please release-pr --repo-url=bead-ai/zeitlich --token=$GITHUB_TOKEN --dry-run",
-    "release:github": "release-please github-release --repo-url=bead-ai/zeitlich --token=$GITHUB_TOKEN",
-    "release:npm": "npm publish --access public",
-    "release:publish": "npm run release:github && npm run release:npm"
+    "release:npm": "npm publish --access public"
   },
   "keywords": [
     "ai",
@@ -331,6 +327,7 @@
     "@anthropic-ai/bedrock-sdk": "^1.4.2",
     "@anthropic-ai/sdk": "^1.25.0",
     "@anthropic-ai/vertex-sdk": "^1.2.3",
+    "@arethetypeswrong/core": "^0.18.5",
     "@aws-crypto/sha256-js": "^6.0.1",
     "@aws-sdk/client-bedrock-agentcore": "^3.1200.0",
     "@aws-sdk/client-s3": "^3.1200.0",
@@ -356,14 +353,13 @@
     "@temporalio/workflow": "^1.28.0",
     "@temporalio/workflow-streams": "^1.28.0",
     "@types/node": "^26.6.12",
-    "@typescript/native": "npm:typescript@^7.1.2",
     "husky": "^9.1.7",
     "just-bash": "^3.6.5",
     "openai": "^7.83.0",
+    "publint": "^0.3.25",
     "redis": "^6.4.0",
-    "release-please": "^17.3.0",
-    "tsup": "^9.0.0",
-    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "tsdown": "^0.23.13",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2",
     "zod": "^4.6.7"
   },
