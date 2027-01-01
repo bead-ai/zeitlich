@@ -33,9 +33,9 @@ npm run test:integration # Agents on a Temporal test server
 
 The unit tests need neither Redis nor Temporal. The integration tests start a Temporal test server themselves, downloading the Temporal CLI on the first run; set `TEMPORAL_CLI_PATH` to use one you have.
 
-A pre-commit hook runs `lint` and `typecheck` automatically via Husky.
+A pre-commit hook runs `lint`, `format:check` and `typecheck` automatically via Husky.
 
-Two TypeScript versions are installed. `tsc` is TypeScript 7, from `@typescript/native`. The `typescript` package is an alias for TypeScript 6, whose compiler API tsup still needs.
+The build uses [tsdown](https://tsdown.dev). On CI it also checks the packed exports and their types with publint and Are The Types Wrong; run `CI=true npm run build` to do the same locally.
 
 ## Project Structure
 
@@ -94,7 +94,7 @@ An optional dependency may only be imported by the entry points that need it. In
 
 1. **Fork & branch** — Create a feature branch from `main`
 2. **Make your changes** — Keep commits focused and atomic
-3. **Ensure checks pass** — Run `npm run lint && npm run typecheck && npm test` before pushing
+3. **Ensure checks pass** — Run `npm run lint && npm run format:check && npm run typecheck && npm test` before pushing
 4. **Submit a PR** — Open a pull request against `main`
 
 ## Commit Convention
@@ -126,7 +126,7 @@ When a PR is squash-merged, its title becomes the commit message (or the commit 
 
 - Keep PRs small and focused on a single concern
 - Include a clear description of what changed and why
-- Make sure all checks pass (lint, typecheck, tests)
+- Make sure all checks pass (lint, format, typecheck, tests, build)
 - Link related issues with `Fixes #123` or `Closes #123`
 
 ## Reporting Issues
