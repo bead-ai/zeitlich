@@ -58,18 +58,14 @@ A repository admin and an owner of the npm package do this once:
 
 ### The publish job failed
 
-The tag and GitHub Release exist, but the version is not on npm. Fix the cause, then use "Re-run failed jobs" on that workflow run. Do not re-run all jobs: the release already exists, so the publish job would be skipped.
+The tag and GitHub Release exist, but the version is not on npm. Fix the cause, then publish the tag: GitHub → Actions → Release → "Run workflow", on `main`, with the tag (`vX.Y.Z`) filled in.
 
-`E404` or a login error usually means that the trusted publisher expired or does not match the values above.
+"Re-run failed jobs" on the failed run works too. "Re-run all jobs" does not: the release already exists, so the run skips publishing and still ends green.
 
-If the run cannot be repeated, publish from your machine, logged in to npm as an owner:
+Common causes:
 
-```bash
-git fetch --tags
-git checkout vX.Y.Z
-npm ci
-npm run release:npm
-```
+- `E403 OIDC permission denied`: the trusted publisher does not allow `npm publish`. It cannot be edited, so delete it and add it again.
+- `E404` or a login error: the trusted publisher expired or does not match the values above.
 
 ### No release PR appeared
 
