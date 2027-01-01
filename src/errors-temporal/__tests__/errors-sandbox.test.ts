@@ -13,8 +13,7 @@ describe('errors-temporal in the workflow sandbox', () => {
   it('bundles with shared/errors, without Node builtins or runtime deps', async () => {
     // Webpack reports an import it cannot satisfy as a warning and leaves the
     // value `undefined`, so a bundle that "builds" can still throw the moment
-    // the sandbox loads it. `ts-results` did exactly that: its ESM build has no
-    // default export, which webpack picks and Node ESM does not.
+    // the sandbox loads it.
     const messages: string[] = [];
     const record = (message: string): void => {
       messages.push(message);

@@ -302,6 +302,7 @@
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:watch": "vitest",
+    "check:install": "node scripts/check-clean-install.mjs",
     "clean": "rm -rf dist",
     "prepare": "husky",
     "prepack": "npm run build",
@@ -362,9 +363,6 @@
     "typescript": "^7.1.2",
     "vitest": "^5.1.2",
     "zod": "^4.6.7"
-  },
-  "dependencies": {
-    "ts-results": "^3.3.0"
   },
   "peerDependencies": {
     "@anthropic-ai/bedrock-sdk": "^1.4.2",
