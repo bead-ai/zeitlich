@@ -163,7 +163,8 @@ describe('Anthropic thread manager hooks', () => {
 describe('Anthropic thread manager prefixes', () => {
   const appended = (redis: ReturnType<typeof createMockRedis>) => {
     const appendOptions = redis.eval.mock.calls[0]?.[1] as
-      { arguments: string[] } | undefined;
+      | { arguments: string[] }
+      | undefined;
     return JSON.parse(appendOptions?.arguments[1] ?? 'null') as StoredMessage;
   };
 
@@ -245,7 +246,8 @@ describe('Anthropic thread manager call usage', () => {
     );
 
     const appendOptions = redis.eval.mock.calls[0]?.[1] as
-      { arguments: string[] } | undefined;
+      | { arguments: string[] }
+      | undefined;
     const stored = JSON.parse(
       appendOptions?.arguments[1] ?? 'null',
     ) as StoredMessage;
@@ -277,7 +279,8 @@ describe('Anthropic thread manager call usage', () => {
       await threadManager.appendUserMessage('msg-1', 'Hello');
 
       const appendOptions = redis.eval.mock.calls[0]?.[1] as
-        { arguments: string[] } | undefined;
+        | { arguments: string[] }
+        | undefined;
       const stored = JSON.parse(
         appendOptions?.arguments[1] ?? 'null',
       ) as StoredMessage;

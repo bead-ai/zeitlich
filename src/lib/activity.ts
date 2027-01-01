@@ -258,9 +258,8 @@ export function createSidecarActivity(
 /**
  * Context injected into tool handlers created via {@link withParentWorkflowState}.
  */
-export interface AgentStateContext<
-  S extends BaseAgentState = BaseAgentState,
-> extends RouterContext {
+export interface AgentStateContext<S extends BaseAgentState = BaseAgentState>
+  extends RouterContext {
   state: S;
 }
 

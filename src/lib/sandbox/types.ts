@@ -333,13 +333,15 @@ export type PrefixedSandboxOps<
   TCtx = unknown,
   TCaps extends SandboxCapability = SandboxCapability,
 > = {
-  [
-    K in keyof SandboxOps<
-      TOptions,
-      TCtx,
-      TCaps
-    > as `${TPrefix}${Capitalize<K & string>}`
-  ]: SandboxOps<TOptions, TCtx, TCaps>[K];
+  [K in keyof SandboxOps<
+    TOptions,
+    TCtx,
+    TCaps
+  > as `${TPrefix}${Capitalize<K & string>}`]: SandboxOps<
+    TOptions,
+    TCtx,
+    TCaps
+  >[K];
 };
 
 // ============================================================================

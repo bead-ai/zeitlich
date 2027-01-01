@@ -27,9 +27,8 @@ import {
   InMemorySandboxProvider,
 } from './in-memory-sandbox.ts';
 
-export interface InMemorySandboxesOptions<
-  TId extends string,
-> extends InMemorySandboxOptions {
+export interface InMemorySandboxesOptions<TId extends string>
+  extends InMemorySandboxOptions {
   /** Provider id the activities register under. Defaults to `inMemory`. */
   id?: TId;
   hooks?: SandboxManagerHooks<SandboxCreateOptions, unknown>;

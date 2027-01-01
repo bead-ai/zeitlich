@@ -50,7 +50,8 @@ describe('Google GenAI thread manager system message', () => {
     ] as never);
 
     const appendOptions = redis.eval.mock.calls[0]?.[1] as
-      { arguments: string[] } | undefined;
+      | { arguments: string[] }
+      | undefined;
     const stored = JSON.parse(
       appendOptions?.arguments[1] ?? 'null',
     ) as StoredContent;
@@ -80,7 +81,8 @@ describe('Google GenAI thread manager tool responses', () => {
     ]);
 
     const appendOptions = redis.eval.mock.calls[0]?.[1] as
-      { arguments: string[] } | undefined;
+      | { arguments: string[] }
+      | undefined;
     const stored = JSON.parse(
       appendOptions?.arguments[1] ?? 'null',
     ) as StoredContent;
@@ -114,7 +116,8 @@ describe('Google GenAI thread manager tool responses', () => {
       createGoogleGenAiThreadManager({ redis: redis as never, threadId: 't1' }),
     );
     const appendOptions = redis.eval.mock.calls[0]?.[1] as
-      { arguments: string[] } | undefined;
+      | { arguments: string[] }
+      | undefined;
     const stored = JSON.parse(
       appendOptions?.arguments[1] ?? 'null',
     ) as StoredContent;
@@ -347,7 +350,8 @@ describe('Google GenAI thread manager call usage', () => {
     });
 
     const appendOptions = redis.eval.mock.calls[0]?.[1] as
-      { arguments: string[] } | undefined;
+      | { arguments: string[] }
+      | undefined;
     const stored = JSON.parse(
       appendOptions?.arguments[1] ?? 'null',
     ) as StoredContent;
@@ -378,7 +382,8 @@ describe('Google GenAI thread manager call usage', () => {
     });
 
     const appendOptions = redis.eval.mock.calls[0]?.[1] as
-      { arguments: string[] } | undefined;
+      | { arguments: string[] }
+      | undefined;
     const stored = JSON.parse(
       appendOptions?.arguments[1] ?? 'null',
     ) as StoredContent;

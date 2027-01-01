@@ -67,10 +67,9 @@ function inferDirectories(
  * the invocation, and {@link writes} reports them to the session, which
  * re-resolves its `fileTree` and counts them as the model's own.
  */
-export class VirtualFileSystem<
-  TCtx = unknown,
-  TMeta = FileEntryMetadata,
-> implements SandboxFileSystem {
+export class VirtualFileSystem<TCtx = unknown, TMeta = FileEntryMetadata>
+  implements SandboxFileSystem
+{
   readonly workspaceBase: string;
   private readonly entries: Map<string, FileEntry<TMeta>>;
   private readonly directories: Set<string>;

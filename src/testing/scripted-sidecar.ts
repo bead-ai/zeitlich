@@ -71,9 +71,8 @@ export type ScriptedSidecarResponder<
   | undefined
   | Promise<ScriptedSidecarAnswer | undefined>;
 
-export interface ScriptedSidecarCall<
-  S extends BaseAgentState = BaseAgentState,
-> extends ScriptedSidecarContext<S> {
+export interface ScriptedSidecarCall<S extends BaseAgentState = BaseAgentState>
+  extends ScriptedSidecarContext<S> {
   scope: string;
   response: SidecarResponse;
 }

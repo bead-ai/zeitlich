@@ -134,10 +134,13 @@ class AgentCoreBrowserSessionImpl implements BrowserSession {
  * const manager = new BrowserSessionManager(provider);
  * ```
  */
-export class AgentCoreBrowserProvider implements BrowserSessionProvider<
-  AgentCoreBrowserCreateOptions,
-  AgentCoreBrowserSession
-> {
+export class AgentCoreBrowserProvider
+  implements
+    BrowserSessionProvider<
+      AgentCoreBrowserCreateOptions,
+      AgentCoreBrowserSession
+    >
+{
   readonly id = 'agentcoreBrowser';
   readonly supportedCapabilities: ReadonlySet<never> = new Set<never>();
 

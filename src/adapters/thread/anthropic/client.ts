@@ -73,7 +73,8 @@ export interface AnthropicBedrockClientConfig {
   fetch?: FetchOverride;
 }
 
-export interface AnthropicBedrockMantleClientConfig extends AnthropicBedrockClientConfig {
+export interface AnthropicBedrockMantleClientConfig
+  extends AnthropicBedrockClientConfig {
   /**
    * Bedrock Mantle project id (`proj_...`) requests are made under, sent as
    * `anthropic-workspace-id`. Omitted, Mantle attributes them to the account's

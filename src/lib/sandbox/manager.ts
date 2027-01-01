@@ -197,14 +197,16 @@ export class SandboxManager<
    */
   async pause(id: string, ttlSeconds?: number): Promise<void> {
     const fn = this.providerMethod('pause') as
-      ((id: string, ttlSeconds?: number) => Promise<void>) | undefined;
+      | ((id: string, ttlSeconds?: number) => Promise<void>)
+      | undefined;
     if (!fn) throw this.unsupported('pause');
     await fn.call(this.provider, id, ttlSeconds);
   }
 
   async resume(id: string): Promise<void> {
     const fn = this.providerMethod('resume') as
-      ((id: string) => Promise<void>) | undefined;
+      | ((id: string) => Promise<void>)
+      | undefined;
     if (!fn) throw this.unsupported('resume');
     await fn.call(this.provider, id);
   }
@@ -231,14 +233,16 @@ export class SandboxManager<
 
   async deleteSnapshot(snapshot: SandboxSnapshot): Promise<void> {
     const fn = this.providerMethod('deleteSnapshot') as
-      ((snap: SandboxSnapshot) => Promise<void>) | undefined;
+      | ((snap: SandboxSnapshot) => Promise<void>)
+      | undefined;
     if (!fn) throw this.unsupported('deleteSnapshot');
     await fn.call(this.provider, snapshot);
   }
 
   async fork(sandboxId: string, options?: TOptions): Promise<string> {
     const fn = this.providerMethod('fork') as
-      ((id: string, options?: TOptions) => Promise<TSandbox>) | undefined;
+      | ((id: string, options?: TOptions) => Promise<TSandbox>)
+      | undefined;
     if (!fn) throw this.unsupported('fork');
     const sandbox = await fn.call(this.provider, sandboxId, options);
     return sandbox.id;

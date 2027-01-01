@@ -69,10 +69,11 @@ export interface SessionExit extends AgentExecution {
  * a caller does with these. The temporal service writes a bookkeeping row; a
  * different host could emit a metric instead.
  */
-export interface AgentRunFacts extends Omit<
-  SessionExit,
-  'sandboxId' | 'snapshot' | 'browserSessionId' | 'usage'
-> {
+export interface AgentRunFacts
+  extends Omit<
+    SessionExit,
+    'sandboxId' | 'snapshot' | 'browserSessionId' | 'usage'
+  > {
   /**
    * `byModel` and the totals include subagents' usage; `ownByModel` is this
    * agent's alone, so it is the one to sum across runs.

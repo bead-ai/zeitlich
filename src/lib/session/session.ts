@@ -392,8 +392,9 @@ export async function createSession<
     );
   }
   // SessionConfig only allows contextMessage when string is valid content.
-  const buildContextMessage = (contextMessage ??
-    contentContextMessage) as () => TContent | Promise<TContent>;
+  const buildContextMessage = (contextMessage ?? contentContextMessage) as () =>
+    | TContent
+    | Promise<TContent>;
   const threadMode = threadInit?.mode ?? 'new';
   const newThreadId = threadRegistry?.newThreadId ?? (() => getShortId());
   let threadId: string;
@@ -551,9 +552,11 @@ export async function createSession<
   // `stateManager` exists — it's only passed later to `runSession`. Bridge
   // them with mutable sinks that `runSession` points at the real manager.
   let stateUpdateSink:
-    ((update: Record<string, JsonValue>) => void) | undefined;
+    | ((update: Record<string, JsonValue>) => void)
+    | undefined;
   let browserSessionSink:
-    ((entry: AgentBrowserSessionEntry) => void) | undefined;
+    | ((entry: AgentBrowserSessionEntry) => void)
+    | undefined;
   let taskSink: ((task: WorkflowTask) => void) | undefined;
   let usageSink: ((usage: TokenUsage) => void) | undefined;
   let fileTreeSink: ((fileTree: FileEntry[]) => void) | undefined;
@@ -577,7 +580,8 @@ export async function createSession<
   // every emit site below is a no-op that builds nothing.
   let actionLogEmit: ActionLogEmit | undefined;
   let actionLogAppend:
-    ((entries: readonly ActionLogEntry[], dropped: number) => void) | undefined;
+    | ((entries: readonly ActionLogEntry[], dropped: number) => void)
+    | undefined;
   let actionLogPath: string[] = [];
   // The named subagent tools: the subagent handler records those as
   // `subagent.*`, so the router must not also record them as `tool.*`.
@@ -918,7 +922,7 @@ export async function createSession<
       const deliverDueMessages = async (): Promise<void> => {
         for (;;) {
           const due: (typeof inbox)[number][] = [];
-          for (let i = 0; i < inbox.length;) {
+          for (let i = 0; i < inbox.length; ) {
             const entry = inbox[i];
             if (answerFinished || entry.delivery === 'interrupt') {
               due.push(entry);

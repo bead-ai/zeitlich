@@ -84,7 +84,8 @@ export function useBehaviorFixture() {
     threads,
   });
   let childResponder:
-    ScriptedResponder<BaseAgentState & BehaviorState> | undefined;
+    | ScriptedResponder<BaseAgentState & BehaviorState>
+    | undefined;
   const childModel = createScriptedModel<BaseAgentState & BehaviorState>({
     threads,
     respond: (context) => childResponder?.(context),

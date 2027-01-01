@@ -247,9 +247,7 @@ export type ScopedPrefix<
  * ```
  */
 export type PrefixedThreadOps<TPrefix extends string, TContent = string> = {
-  [
-    K in keyof ThreadOps<TContent> as `${TPrefix}${Capitalize<K & string>}`
-  ]: ThreadOps<TContent>[K];
+  [K in keyof ThreadOps<TContent> as `${TPrefix}${Capitalize<K & string>}`]: ThreadOps<TContent>[K];
 };
 
 // Session sandbox-lifecycle decision table (SSOT)
@@ -297,8 +295,9 @@ type _SessionInitCaps<M, S> =
  */
 type _SessionExitCaps<M, S> = M extends 'inherit'
   ? never
-  : | (S extends 'snapshot' ? 'snapshot' : never)
-    | (S extends 'pause' | 'pause-until-parent-close' ? 'pause' : never);
+  :
+      | (S extends 'snapshot' ? 'snapshot' : never)
+      | (S extends 'pause' | 'pause-until-parent-close' ? 'pause' : never);
 
 /**
  * Cap captured on entry for `mode: "new"` + `shutdown: "snapshot"` (the
@@ -359,9 +358,10 @@ export type SessionRequiredCaps<
     ? _ResolveShutdown<TShutdown> extends infer S
       ? M extends { mode: infer Mode }
         ? S extends SubagentSandboxShutdown
-          ? | _SessionInitCaps<Mode, S>
-            | _SessionExitCaps<Mode, S>
-            | _SessionSeedCaps<Mode, S>
+          ?
+              | _SessionInitCaps<Mode, S>
+              | _SessionExitCaps<Mode, S>
+              | _SessionSeedCaps<Mode, S>
           : never
         : never
       : never
@@ -442,7 +442,8 @@ export interface SessionConfig<
   TContent = string,
   TInit extends SandboxInit | undefined = SandboxInit | undefined,
   TShutdown extends SubagentSandboxShutdown | undefined =
-    SubagentSandboxShutdown | undefined,
+    | SubagentSandboxShutdown
+    | undefined,
   TCtx = unknown,
   TMeta = FileEntryMetadata,
 > {

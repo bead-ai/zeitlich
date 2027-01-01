@@ -423,7 +423,8 @@ export function createGoogleGenAiModelInvoker({
         } else {
           let refused = false;
           let cacheInstance:
-            Awaited<ReturnType<GoogleGenAI['caches']['create']>> | undefined;
+            | Awaited<ReturnType<GoogleGenAI['caches']['create']>>
+            | undefined;
           try {
             cacheInstance = await client.caches.create({
               model,

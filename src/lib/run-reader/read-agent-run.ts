@@ -148,10 +148,8 @@ export async function readAgentRun(
   };
 }
 
-export interface ReadThreadSnapshotOptions extends Pick<
-  ReadAgentRunOptions,
-  'coldStore' | 'hot'
-> {
+export interface ReadThreadSnapshotOptions
+  extends Pick<ReadAgentRunOptions, 'coldStore' | 'hot'> {
   /** Shared by every reader in the process, so their reads count against one bound. */
   snapshotGate?: ReadGate<ReadThreadSnapshotResult>;
 }

@@ -8,7 +8,8 @@ export type Bullet<I> = string | Falsy | ((input: I) => string | Falsy);
 
 /** A bullet of the agent's own, placed beside one of the shared ones. */
 export type InsertedBullet<K extends string> = { bullet: string } & (
-  { after: K; before?: never } | { before: K; after?: never }
+  | { after: K; before?: never }
+  | { before: K; after?: never }
 );
 
 /** How one agent's bullets depart from the shared ones. */
@@ -45,9 +46,11 @@ function invalid(message: string): never {
  * ```
  */
 export function defineBullets<I = void>() {
-  return <K extends string>(bullets: {
-    readonly [P in K]: Bullet<I>;
-  }): Bullets<I, K> => {
+  return <K extends string>(
+    bullets: {
+      readonly [P in K]: Bullet<I>;
+    },
+  ): Bullets<I, K> => {
     const order = Object.keys(bullets) as K[];
     const known = new Set<string>(order);
     const assertKnown = (name: string, use: string) => {

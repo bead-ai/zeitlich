@@ -48,11 +48,12 @@ export interface LangChainAdapterConfig {
 /** Tool response type accepted by the LangChain adapter: text or content blocks. */
 export type LangChainToolResponse = MessageContent;
 
-export interface LangChainAdapter extends ThreadAdapter<
-  typeof ADAPTER_ID,
-  LangChainContent,
-  LangChainToolResponse
-> {
+export interface LangChainAdapter
+  extends ThreadAdapter<
+    typeof ADAPTER_ID,
+    LangChainContent,
+    LangChainToolResponse
+  > {
   /** Model invoker using the default model (only available when `model` was provided) */
   invoker: ModelInvoker<StoredMessage>;
   /** Create an invoker for a specific model (for multi-model setups) */

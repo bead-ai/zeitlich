@@ -90,11 +90,12 @@ export interface GoogleGenAiAdapterConfig {
  */
 export type GoogleGenAiToolResponse = string | Record<string, unknown> | Part[];
 
-export interface GoogleGenAiAdapter extends ThreadAdapter<
-  typeof ADAPTER_ID,
-  GoogleGenAiContent,
-  GoogleGenAiToolResponse
-> {
+export interface GoogleGenAiAdapter
+  extends ThreadAdapter<
+    typeof ADAPTER_ID,
+    GoogleGenAiContent,
+    GoogleGenAiToolResponse
+  > {
   /** Model invoker using the default model (only available when `model` was provided) */
   invoker: ModelInvoker<Content>;
   /** Create an invoker for a specific model name (for multi-model setups) */

@@ -131,10 +131,11 @@ export type PrefixedBrowserSessionOps<
   TOptions extends BrowserCreateOptions = BrowserCreateOptions,
   TCtx = unknown,
 > = {
-  [
-    K in keyof BrowserSessionOps<
-      TOptions,
-      TCtx
-    > as `${TPrefix}${Capitalize<K & string>}`
-  ]: BrowserSessionOps<TOptions, TCtx>[K];
+  [K in keyof BrowserSessionOps<
+    TOptions,
+    TCtx
+  > as `${TPrefix}${Capitalize<K & string>}`]: BrowserSessionOps<
+    TOptions,
+    TCtx
+  >[K];
 };

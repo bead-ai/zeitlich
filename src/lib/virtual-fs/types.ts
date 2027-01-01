@@ -106,12 +106,13 @@ export type PrefixedVirtualFsOps<
   TCtx = unknown,
   TMeta = FileEntryMetadata,
 > = {
-  [
-    K in keyof VirtualFsOps<
-      TCtx,
-      TMeta
-    > as `virtualFs${Capitalize<TPrefix>}${Capitalize<K & string>}`
-  ]: VirtualFsOps<TCtx, TMeta>[K];
+  [K in keyof VirtualFsOps<
+    TCtx,
+    TMeta
+  > as `virtualFs${Capitalize<TPrefix>}${Capitalize<K & string>}`]: VirtualFsOps<
+    TCtx,
+    TMeta
+  >[K];
 };
 
 // ============================================================================
@@ -129,9 +130,7 @@ export interface VirtualFsState<TCtx = unknown, TMeta = FileEntryMetadata> {
 // ============================================================================
 
 /** The router context a handler wrapped by `bindVirtualFs(...).wrap` is given. */
-export interface VirtualFsContext<
-  TCtx = unknown,
-  TMeta = FileEntryMetadata,
-> extends RouterContext {
+export interface VirtualFsContext<TCtx = unknown, TMeta = FileEntryMetadata>
+  extends RouterContext {
   virtualFs: VirtualFileSystem<TCtx, TMeta>;
 }

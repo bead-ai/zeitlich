@@ -84,11 +84,10 @@ type DaytonaCaps = (typeof DAYTONA_CAPS)[number]; // → never
  * methods on a Daytona provider, manager, or `SandboxOps` proxy is a
  * compile-time TypeScript error.
  */
-export class DaytonaSandboxProvider implements SandboxProvider<
-  DaytonaSandboxCreateOptions,
-  DaytonaSandbox,
-  DaytonaCaps
-> {
+export class DaytonaSandboxProvider
+  implements
+    SandboxProvider<DaytonaSandboxCreateOptions, DaytonaSandbox, DaytonaCaps>
+{
   readonly id = 'daytona';
   readonly capabilities: SandboxCapabilities = {
     filesystem: true,

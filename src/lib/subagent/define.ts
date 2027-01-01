@@ -55,7 +55,8 @@ export function defineSubagent<
   definition: SubagentDefinition<TResult, TContext, TParams, TRequirePrompt>,
   overrides?: {
     context?:
-      TContext | ((args: SubagentArgsFor<TParams, TRequirePrompt>) => TContext);
+      | TContext
+      | ((args: SubagentArgsFor<TParams, TRequirePrompt>) => TContext);
     hooks?: SubagentHooks<
       SubagentArgsFor<TParams, TRequirePrompt>,
       z.infer<TResult> | null

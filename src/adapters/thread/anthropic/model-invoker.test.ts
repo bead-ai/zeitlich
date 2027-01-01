@@ -83,7 +83,8 @@ describe('createAnthropicModelInvoker prompt caching', () => {
     });
 
     const params = client.messages.stream.mock.calls[0]?.[0] as
-      Anthropic.MessageCreateParams | undefined;
+      | Anthropic.MessageCreateParams
+      | undefined;
     expect(params).toBeDefined();
     expect(params).not.toHaveProperty('cache_control');
     expect(params?.messages[0]?.content).toEqual([
@@ -142,7 +143,8 @@ describe('createAnthropicModelInvoker prompt caching', () => {
     });
 
     const params = client.messages.stream.mock.calls[0]?.[0] as
-      Anthropic.MessageCreateParams | undefined;
+      | Anthropic.MessageCreateParams
+      | undefined;
     expect(params?.messages[0]?.content).toBe('hello');
   });
 });
@@ -177,7 +179,8 @@ describe('createAnthropicModelInvoker model resolution', () => {
     await invoker(invokerConfig);
 
     const params = client.messages.stream.mock.calls[0]?.[0] as
-      Anthropic.MessageCreateParams | undefined;
+      | Anthropic.MessageCreateParams
+      | undefined;
     return params?.model;
   }
 
@@ -247,7 +250,8 @@ describe('createAnthropicModelInvoker thinking and output config', () => {
 
     return {
       params: client.messages.stream.mock.calls[0]?.[0] as
-        Anthropic.MessageCreateParams | undefined,
+        | Anthropic.MessageCreateParams
+        | undefined,
       response,
     };
   }
@@ -642,7 +646,8 @@ describe('createAnthropicModelInvoker system prompt from state', () => {
     });
 
     const params = client.messages.stream.mock.calls[0]?.[0] as
-      Anthropic.MessageCreateParams | undefined;
+      | Anthropic.MessageCreateParams
+      | undefined;
     return params?.system;
   }
 
@@ -745,7 +750,8 @@ describe('createAnthropicModelInvoker system prompt from state', () => {
     });
 
     const params = client.messages.stream.mock.calls[0]?.[0] as
-      Anthropic.MessageCreateParams | undefined;
+      | Anthropic.MessageCreateParams
+      | undefined;
     expect(params?.system).toBe('prompt from initial state');
   });
 });
@@ -771,7 +777,8 @@ describe('createAnthropicModelInvoker betas', () => {
     });
 
     return client.messages.stream.mock.calls[0]?.[1] as
-      { headers?: Record<string, string> } | undefined;
+      | { headers?: Record<string, string> }
+      | undefined;
   }
 
   it('sends every beta in one anthropic-beta header', async () => {
@@ -976,7 +983,8 @@ describe('createAnthropicModelInvoker strict tools', () => {
     });
 
     const params = client.messages.stream.mock.calls[0]?.[0] as
-      Anthropic.MessageCreateParams | undefined;
+      | Anthropic.MessageCreateParams
+      | undefined;
     expect(params?.tools).toEqual([
       {
         name: 'Strict',

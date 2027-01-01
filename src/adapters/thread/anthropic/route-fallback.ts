@@ -120,10 +120,8 @@ export function createAnthropicFallbackInvoker({
     );
 }
 
-export interface AnthropicRoutedSidecarInvokerConfig extends Omit<
-  AnthropicSidecarInvokerConfig,
-  'client' | 'model' | 'provider'
-> {
+export interface AnthropicRoutedSidecarInvokerConfig
+  extends Omit<AnthropicSidecarInvokerConfig, 'client' | 'model' | 'provider'> {
   route: AnthropicRouteResolver;
   model: AnthropicModelSpec;
 }

@@ -61,12 +61,13 @@ export interface LangChainInvocationPayload {
 }
 
 /** Thread manager with LangChain StoredMessage convenience helpers */
-export interface LangChainThreadManager extends ProviderThreadManager<
-  StoredMessage,
-  LangChainContent,
-  JsonValue,
-  LangChainSystemContent
-> {
+export interface LangChainThreadManager
+  extends ProviderThreadManager<
+    StoredMessage,
+    LangChainContent,
+    JsonValue,
+    LangChainSystemContent
+  > {
   appendAIMessage(
     id: string,
     content: string | MessageContent,
