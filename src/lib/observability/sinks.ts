@@ -1,7 +1,6 @@
+import type { Sinks } from '../../runtime/workflow.ts';
 import type { SessionExitReason, TokenUsage, UsageByModel } from '../types.ts';
 import type { AgentObservabilityContext } from './context.ts';
-
-import type { Sinks } from '@temporalio/workflow';
 
 // ============================================================================
 // Sink Event Types

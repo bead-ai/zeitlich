@@ -1,9 +1,12 @@
+import {
+  runInfo,
+  type StepProxyOptions,
+  steps,
+} from '../../runtime/workflow.ts';
 import type {
   BrowserCreateOptions,
   BrowserSessionOps,
 } from '../../lib/browser/types.ts';
-
-import { proxyActivities, workflowInfo } from '@temporalio/workflow';
 
 /**
  * `adapterId` is wire format: a `BrowserSessionManager` prefixes each
@@ -13,11 +16,11 @@ import { proxyActivities, workflowInfo } from '@temporalio/workflow';
 export function proxyBrowserOps<TOptions extends BrowserCreateOptions>(
   adapterId: string,
   scope?: string,
-  options?: Partial<Parameters<typeof proxyActivities>[0]>,
+  options?: Partial<StepProxyOptions>,
 ): BrowserSessionOps<TOptions, unknown> {
-  const resolvedScope = scope ?? workflowInfo().workflowType;
+  const resolvedScope = scope ?? runInfo().workflowType;
 
-  const acts = proxyActivities({
+  const acts = steps({
     startToCloseTimeout: '120s',
     retry: {
       maximumAttempts: 3,

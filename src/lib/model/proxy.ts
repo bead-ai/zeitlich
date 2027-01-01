@@ -24,19 +24,22 @@
  * ```
  */
 
+import {
+  runInfo,
+  type StepProxyOptions,
+  steps,
+} from '../../runtime/workflow.ts';
 import type { RunAgentConfig } from '../types.ts';
 import type { SidecarActivity } from './sidecar.ts';
 import type { AgentResponse } from './types.ts';
 
-import { proxyActivities, workflowInfo } from '@temporalio/workflow';
-
 export function proxyRunAgent<M = unknown>(
   scope?: string,
-  options?: Partial<Parameters<typeof proxyActivities>[0]>,
+  options?: Partial<StepProxyOptions>,
 ): (config: RunAgentConfig) => Promise<AgentResponse<M>> {
-  const resolvedScope = scope ?? workflowInfo().workflowType;
+  const resolvedScope = scope ?? runInfo().workflowType;
   const name = `run${resolvedScope.charAt(0).toUpperCase()}${resolvedScope.slice(1)}`;
-  const acts = proxyActivities({
+  const acts = steps({
     startToCloseTimeout: '10m',
     heartbeatTimeout: '1m',
     retry: {
@@ -57,11 +60,11 @@ export function proxyRunAgent<M = unknown>(
  */
 export function proxySidecar(
   scope?: string,
-  options?: Partial<Parameters<typeof proxyActivities>[0]>,
+  options?: Partial<StepProxyOptions>,
 ): SidecarActivity {
-  const resolvedScope = scope ?? workflowInfo().workflowType;
+  const resolvedScope = scope ?? runInfo().workflowType;
   const name = `sidecar${resolvedScope.charAt(0).toUpperCase()}${resolvedScope.slice(1)}`;
-  const acts = proxyActivities({
+  const acts = steps({
     startToCloseTimeout: '3m',
     heartbeatTimeout: '1m',
     retry: {

@@ -1,6 +1,5 @@
+import { setAttributes } from '../runtime/workflow.ts';
 import type { AgentStatus } from './types.ts';
-
-import { upsertSearchAttributes } from '@temporalio/workflow';
 
 /**
  * Custom Temporal search attribute carrying the agent's terminal status.
@@ -21,7 +20,7 @@ export const AGENT_STATUS_SEARCH_ATTRIBUTE = 'agentStatus' as const;
 
 /** `defineWorkflow` and `defineSubagentWorkflow` call this on every exit path. */
 export function emitAgentStatusSearchAttribute(status: AgentStatus): void {
-  upsertSearchAttributes({ [AGENT_STATUS_SEARCH_ATTRIBUTE]: [status] });
+  setAttributes({ [AGENT_STATUS_SEARCH_ATTRIBUTE]: [status] });
 }
 
 /** Returning with RUNNING or no session status means the workflow stopped short. */

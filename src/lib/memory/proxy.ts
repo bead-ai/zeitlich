@@ -1,7 +1,10 @@
+import {
+  runInfo,
+  type StepProxyOptions,
+  steps,
+} from '../../runtime/workflow.ts';
 import { memoryActivityName } from './activity-names.ts';
 import type { MemoryOps } from './types.ts';
-
-import { proxyActivities, workflowInfo } from '@temporalio/workflow';
 
 /**
  * The session's `memory.ops`, calling the activity `createMemoryActivities`
@@ -16,11 +19,11 @@ import { proxyActivities, workflowInfo } from '@temporalio/workflow';
  */
 export function proxyMemoryOps<TCtx = unknown>(
   scope?: string,
-  options?: Partial<Parameters<typeof proxyActivities>[0]>,
+  options?: Partial<StepProxyOptions>,
 ): MemoryOps<TCtx> {
-  const resolvedScope = scope ?? workflowInfo().workflowType;
+  const resolvedScope = scope ?? runInfo().workflowType;
 
-  const activities = proxyActivities({
+  const activities = steps({
     startToCloseTimeout: '30s',
     retry: {
       maximumAttempts: 3,

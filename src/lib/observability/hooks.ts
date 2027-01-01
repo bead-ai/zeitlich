@@ -1,3 +1,4 @@
+import { now, sinks } from '../../runtime/workflow.ts';
 import type {
   SessionEndHook,
   SessionStartHook,
@@ -6,8 +7,6 @@ import type {
 import type { PostToolUseHook, ToolMap } from '../tool-router/types.ts';
 import type { AgentObservabilityContext } from './context.ts';
 import type { ZeitlichObservabilitySinks } from './sinks.ts';
-
-import { proxySinks } from '@temporalio/workflow';
 
 export interface ObservabilityHooks {
   onSessionStart: SessionStartHook;
@@ -40,14 +39,14 @@ export interface ObservabilityHooks {
 export function createObservabilityHooks(
   agentName: string,
 ): ObservabilityHooks {
-  const { zeitlichMetrics } = proxySinks<ZeitlichObservabilitySinks>();
-  let sessionStartMs = Date.now();
+  const { zeitlichMetrics } = sinks<ZeitlichObservabilitySinks>();
+  let sessionStartMs = now();
   let observability: AgentObservabilityContext | undefined;
   let toolCalls = 0;
 
   return {
     onSessionStart: (ctx) => {
-      sessionStartMs = Date.now();
+      sessionStartMs = now();
       observability = ctx.observability;
       toolCalls = 0;
       zeitlichMetrics.sessionStarted({
@@ -72,7 +71,7 @@ export function createObservabilityHooks(
         ...(ctx.contextTokens !== undefined && {
           contextTokens: ctx.contextTokens,
         }),
-        durationMs: Date.now() - sessionStartMs,
+        durationMs: now() - sessionStartMs,
         metadata: ctx.metadata,
       });
     },

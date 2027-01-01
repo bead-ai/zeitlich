@@ -1,12 +1,11 @@
+import {
+  runInfo,
+  type StepsFor,
+  setAttributes,
+} from '../../runtime/workflow.ts';
 import type { LineageInit, ThreadInit } from '../lifecycle.ts';
 import { resolveRunGroup, type ThreadLineage } from '../thread/lineage.ts';
 import type { ThreadOps } from './types.ts';
-
-import {
-  type ActivityInterfaceFor,
-  upsertSearchAttributes,
-  workflowInfo,
-} from '@temporalio/workflow';
 
 export function firstKeyword(value: unknown): string | undefined {
   return Array.isArray(value) && typeof value[0] === 'string'
@@ -31,14 +30,14 @@ export async function publishRunGroup({
   lineage?: LineageInit;
   groupSearchAttribute?: string;
   threadOps: Pick<
-    ActivityInterfaceFor<ThreadOps<unknown>>,
+    StepsFor<ThreadOps<unknown>>,
     'hydrateThread' | 'loadThreadState'
   >;
   threadKey?: string;
 }): Promise<string | undefined> {
   if (!groupSearchAttribute) return undefined;
-  const info = workflowInfo();
-  const inherited = firstKeyword(info.searchAttributes[groupSearchAttribute]);
+  const info = runInfo();
+  const inherited = firstKeyword(info.attributes[groupSearchAttribute]);
   if (inherited !== undefined) return inherited;
 
   const threadMode = thread?.mode ?? 'new';
@@ -69,6 +68,6 @@ export async function publishRunGroup({
     threadMode,
     threadLedger,
   });
-  upsertSearchAttributes({ [groupSearchAttribute]: [groupRunId] });
+  setAttributes({ [groupSearchAttribute]: [groupRunId] });
   return groupRunId;
 }

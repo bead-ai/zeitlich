@@ -1,3 +1,4 @@
+import type { StepsFor } from '../../runtime/workflow.ts';
 import type { ActionLogConfig, ActionLogRelay } from '../action-log/types.ts';
 import type { SessionExit } from '../agent-run.ts';
 import type {
@@ -62,7 +63,6 @@ import type { FileEntryMetadata, VirtualFsOps } from '../virtual-fs/types.ts';
 import type { SessionBudget } from './budget.ts';
 import type { FileChangesConfig } from './file-changes.ts';
 
-import type { ActivityInterfaceFor } from '@temporalio/workflow';
 import type { z } from 'zod';
 
 /** Options shared by thread message append activities. */
@@ -523,7 +523,7 @@ export interface SessionConfig<
    */
   sidecarGuidance?: SidecarGuidance;
   /** Thread operations (initialize, append messages, parse tool calls) */
-  threadOps: ActivityInterfaceFor<ThreadOps<TContent>>;
+  threadOps: StepsFor<ThreadOps<TContent>>;
   /** Tool router for processing tool calls (optional if agent has no tools) */
   tools?: T;
   /** Subagent configurations */

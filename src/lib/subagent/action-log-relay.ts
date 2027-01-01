@@ -1,3 +1,4 @@
+import { log } from '../../runtime/workflow.ts';
 import { handledTemporalFailure } from '../../errors-temporal/index.ts';
 
 import type {
@@ -7,8 +8,6 @@ import type {
   ActionLogRelayMode,
   ActionLogRelayPayload,
 } from '../action-log/types.ts';
-
-import { log } from '@temporalio/workflow';
 
 /**
  * Upper bound on entries per `actionLogAppend` signal. Bounds the payload;

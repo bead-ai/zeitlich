@@ -45,6 +45,7 @@ src/
 ├── workflow.ts            # Workflow entry point (zeitlich/workflow)
 ├── errors.ts              # Failures and their Temporal mapping (zeitlich/errors)
 ├── errors-temporal/       # Failures to and from ApplicationFailure
+├── runtime/               # What workflow code asks of its engine, and the Temporal binding
 ├── shared/                # Failure, result, logging and metrics primitives
 ├── testing/               # Scripted model, thread recorder, test server (zeitlich/testing)
 ├── lib/                   # Core library code
@@ -87,6 +88,8 @@ The main entry points are split because of Temporal's workflow sandboxing:
 - **`zeitlich`** — Full functionality for activities, workers, and Node.js code
 
 `package.json` maps the rest. Each export also has a `zeitlich-source` condition that resolves to the TypeScript source: the test configs set it, so tests that import `zeitlich/...` run what is in `src/` without a build.
+
+Workflow code imports engine primitives from `src/runtime/workflow.ts`, not from `@temporalio/workflow`: only `src/runtime/temporal/` talks to the SDK, and the linter rejects the import anywhere else. The files still being moved onto the port are listed in `biome.jsonc`; take a file off that list when you move it.
 
 An optional dependency may only be imported by the entry points that need it. In particular, nothing `src/index.ts` or `src/workflow.ts` reaches may import a provider SDK statically.
 

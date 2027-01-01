@@ -22,7 +22,11 @@
  * const sandbox = proxyDaytonaSandboxOps();
  * ```
  */
-import { proxyActivities, workflowInfo } from '@temporalio/workflow';
+import {
+  runInfo,
+  type StepProxyOptions,
+  steps,
+} from '../../../runtime/workflow.ts';
 import type { SandboxOps } from '../../../lib/sandbox/types.ts';
 import type { DaytonaSandboxCreateOptions } from './types.ts';
 
@@ -30,12 +34,12 @@ const ADAPTER_PREFIX = 'daytona';
 
 export function proxyDaytonaSandboxOps(
   scope?: string,
-  options?: Parameters<typeof proxyActivities>[0],
+  options?: StepProxyOptions,
 ): SandboxOps<DaytonaSandboxCreateOptions, unknown, never> {
-  const resolvedScope = scope ?? workflowInfo().workflowType;
+  const resolvedScope = scope ?? runInfo().workflowType;
 
   // biome-ignore lint/suspicious/noExplicitAny: each activity has its own signature
-  const acts = proxyActivities<Record<string, (...args: any[]) => any>>(
+  const acts = steps<Record<string, (...args: any[]) => any>>(
     options ?? {
       startToCloseTimeout: '120s',
       retry: {
