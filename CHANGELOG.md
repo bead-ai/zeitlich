@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.1](https://github.com/bead-ai/zeitlich/compare/v0.3.0...v0.3.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* replace ts-results with our own Ok and Err ([#158](https://github.com/bead-ai/zeitlich/issues/158)) ([35475ed](https://github.com/bead-ai/zeitlich/commit/35475ed789728270c5955c0e8baa883734cbcb83))
+
 ## [0.3.0](https://github.com/bead-ai/zeitlich/compare/v0.2.56...v0.3.0) (2026-12-31)
 
 
