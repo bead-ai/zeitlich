@@ -364,10 +364,6 @@
     "vitest": "^5.1.2",
     "zod": "^4.6.7"
   },
-  "dependencies": {
-    "ts-results": "^3.3.0",
-    "tslib": "^2.9.1"
-  },
   "peerDependencies": {
     "@anthropic-ai/bedrock-sdk": "^1.4.2",
     "@anthropic-ai/sdk": "^1.25.0",

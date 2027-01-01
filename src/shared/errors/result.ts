@@ -4,38 +4,117 @@ import { isUnknownDefect, type UnknownDefect } from './defect.ts';
 import { stampErrorId } from './error-id.ts';
 import { type Failure, isFailure } from './failure.ts';
 
-import type {
-  Err as ErrType,
-  Ok as OkType,
-  Result as ResultType,
-} from 'ts-results';
-import * as tsResults from 'ts-results';
+/** A success. `ok` and `err` tell it apart from an `Err`. */
+class OkResult<T> {
+  readonly ok = true;
+  readonly err = false;
+  readonly val: T;
 
-/**
- * ts-results@3 ships a UMD `main` and a named-only ESM `module`, and the two
- * resolvers disagree: Node ESM detects only the UMD default, so a named import
- * throws, while webpack — the Temporal workflow sandbox — picks the ESM build,
- * which has no default. Read whichever one the resolver gave us: a plain
- * default import leaves the workflow bundle reading `undefined.Ok` as soon as
- * it loads this module.
- *
- * Its UMD build also requires `tslib` without declaring it, which is why
- * `package.json` lists `tslib` as a dependency.
- *
- * The key is held in a variable so webpack cannot link the probe statically and
- * warn about the export it is deliberately testing for.
- */
-const DEFAULT_EXPORT = 'default';
-const namespace = tsResults as unknown as Record<string, unknown>;
-const runtime = (namespace[DEFAULT_EXPORT] ?? namespace) as typeof tsResults;
+  constructor(val: T) {
+    this.val = val;
+  }
 
-export const Ok = runtime.Ok;
-export type Ok<T> = OkType<T>;
+  /** The value, or a throw for an `Err`. Prefer checking `err` first. */
+  unwrap(): T {
+    return this.val;
+  }
 
-export const Err = runtime.Err;
-export type Err<E> = ErrType<E>;
+  /** `unwrap`, with your own message for the throw. */
+  expect(_message: string): T {
+    return this.val;
+  }
 
-export type Result<T, E> = ResultType<T, E>;
+  unwrapOr(_fallback: unknown): T {
+    return this.val;
+  }
+
+  map<U>(mapper: (val: T) => U): Ok<U> {
+    return Ok(mapper(this.val));
+  }
+
+  mapErr(_mapper: unknown): Ok<T> {
+    return this;
+  }
+
+  /** Continues with another operation that may fail. */
+  andThen<R extends Result<unknown, unknown>>(mapper: (val: T) => R): R {
+    return mapper(this.val);
+  }
+
+  /**
+   * `unwrap` for a result that cannot be an `Err`: it stops compiling once the
+   * result can be one.
+   *
+   * Keep this on `Ok` alone, and `safeUnwrapErr` on `Err` alone. TypeScript
+   * mixes up the two when it infers, unless each has a member the other lacks:
+   * `return Err({ reason: 'x' })` would then infer `reason` as `string`, which
+   * does not fit a union of reasons.
+   */
+  safeUnwrap(): T {
+    return this.val;
+  }
+}
+
+/** A failure. */
+class ErrResult<E> {
+  readonly ok = false;
+  readonly err = true;
+  readonly val: E;
+
+  constructor(val: E) {
+    this.val = val;
+  }
+
+  unwrap(): never {
+    return this.expect('Tried to unwrap an Err');
+  }
+
+  expect(message: string): never {
+    throw new Error(`${message}: ${describe(this.val)}`, { cause: this.val });
+  }
+
+  unwrapOr<U>(fallback: U): U {
+    return fallback;
+  }
+
+  map(_mapper: unknown): Err<E> {
+    return this;
+  }
+
+  mapErr<F>(mapper: (val: E) => F): Err<F> {
+    return Err(mapper(this.val));
+  }
+
+  andThen(_mapper: unknown): Err<E> {
+    return this;
+  }
+
+  /** The value of a result that cannot be an `Ok`. See `safeUnwrap`. */
+  safeUnwrapErr(): E {
+    return this.val;
+  }
+}
+
+function describe(val: unknown): string {
+  if (val instanceof Error) return val.message;
+  try {
+    return JSON.stringify(val) ?? String(val);
+  } catch {
+    return String(val);
+  }
+}
+
+export type Ok<T> = OkResult<T>;
+export function Ok<T>(val: T): Ok<T> {
+  return new OkResult(val);
+}
+
+export type Err<E> = ErrResult<E>;
+export function Err<E>(val: E): Err<E> {
+  return new ErrResult(val);
+}
+
+export type Result<T, E> = Ok<T> | Err<E>;
 
 /**
  * What a controller method or a service call answers with: the value, the

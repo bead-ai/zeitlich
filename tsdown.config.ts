@@ -65,7 +65,6 @@ export default defineConfig({
       'redis',
       /^@redis\//,
       'zod',
-      'ts-results',
       'vitest',
       '@mongodb-js/zstd',
       'node-liblzma',
