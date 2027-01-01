@@ -10,7 +10,7 @@ All notable changes to this project will be documented in this file.
 * the minimum Node.js version is now 22.
 * several APIs change shape, without deprecated aliases. To upgrade from 0.2:
     - **In-flight workflows** started on 0.2 do not replay on 0.3. Let them finish on the old worker, or use [Worker Versioning](https://docs.temporal.io/worker-versioning). Stored threads stay readable.
-    - **Requirements:** Node.js 20.3 or later and `@temporalio/*` 1.18 or later. `zod`, `@opentelemetry/api`, `@temporalio/activity`, `@temporalio/client` and `@temporalio/workflow-streams` are required peers. The Anthropic adapter also needs `@anthropic-ai/bedrock-sdk` and `@anthropic-ai/vertex-sdk`.
+    - **Requirements:** Node.js 22 or later and `@temporalio/*` 1.18 or later. `zod`, `@opentelemetry/api`, `@temporalio/activity`, `@temporalio/client` and `@temporalio/workflow-streams` are required peers. The Anthropic adapter also needs `@anthropic-ai/bedrock-sdk` and `@anthropic-ai/vertex-sdk`.
     - **Search attribute:** register `agentStatus` once per namespace, or the server rejects workflows made with `defineWorkflow` and `defineSubagentWorkflow`: `temporal operator search-attribute create --name agentStatus --type Keyword`.
     - **Subagents:** each one is a tool under its own name. The single `Subagent` tool, `createSubagentTool` and `SubagentContinuationCaps` are gone, so update prompts and hooks that name them. The subagent hook `onPostExecution` is now `onPostExecutionSuccess`.
     - **Tool hooks:** `onPostToolUse` runs for failed calls too and carries an `outcome`. Use `onPostToolUseSuccess` to get the `result`.
